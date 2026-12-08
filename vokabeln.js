@@ -286,7 +286,7 @@ function kartSchilder(w,art,fertig){
 // ---------- Uebung ----------
 let U=null;
 function starteUebung(liste,titel,zusatz){ // liste: [{w,s}] s: neu | abfrage | schwer
-  if(!liste.length) return vokMenue();
+  if(!liste.length){ U=null; return vokMenue(); }
   ort="vok"; laeuft=false; lauf++; zeige("karte"); $("schilder").replaceChildren();
   U={q:liste.slice(),titel,zusatz,gesamt:liste.length,fertig:new Set(),gut:0,fast:0,falsch:0,nach:{}};
   schritt();
@@ -313,17 +313,37 @@ const tagesStand=()=>{ const g=geuebt(), z=ziel(); return `<div class="tagesziel
 function uebungFertig(){
   KERN.log(U.titel,U.gut,U.gut+U.fast+U.falsch,"vokabeln");
   aus++; $("karte").replaceChildren(); const o=offen();
-  const k=document.createElement("div"); k.className="aufgabe"; k.innerHTML=`<p class="satzgross">Geschafft!</p>${tagesStand()}${kasten()}`; $("karte").append(k);
+  const k=document.createElement("div"); k.className="aufgabe"; k.innerHTML=`<p class="satzgross">Geschafft!</p>${tagesStand()}${kasten(true)}`; $("karte").append(k); fachKlick(k);
   $("runde").textContent=U.titel; $("punkte").textContent=""; sag("",""); piep([[523,0,.15],[659,.13,.15],[784,.26,.3]]);
   const r=Math.max(0,ziel()-geuebt()), g=grammatik();
   const gk=g.offen&&U.heute?[[`Weiter: 8 Grammatik-Aufgaben`,"haupt",()=>grammatikHeute.start()]]:[];
+  if(U.weiter){ const n=U.weiter.n();
+    return abschluss(`<p>${U.gut} gleich richtig, ${U.fast} fast richtig, ${U.falsch} noch nicht. ${r?`Noch ${r} ${r===1?"Wort":"Wörter"} bis zum Tagesziel.`:"Das Tagesziel ist geschafft."}${n?"":" Hier ist für heute nichts mehr übrig."}</p>`,
+      [...gk,...(n?[["Weiter so üben",gk.length?"neben":"haupt",U.weiter.f]]:[]),["Zurück",gk.length||n?"neben":"haupt",vokMenue]]); }
   abschluss(`<p>${U.gut} gleich richtig, ${U.fast} fast richtig, ${U.falsch} noch nicht. ${o.alle?r?`Noch ${r} ${r===1?"Wort":"Wörter"} bis zum Tagesziel.`:"":g.offen?"Die Wörter sind für heute fertig.":"Für heute bist du fertig."}${gk.length?` Jetzt noch kurz Grammatik: ${sicher(g.name)}.`:""}</p>`,
     o.alle?[...gk,["Weiter üben",gk.length?"neben":"haupt",heuteUeben],["Zurück","neben",vokMenue]]:[...gk,["Zurück",gk.length?"neben":"haupt",vokMenue],...(neue().length?[["5 neue Wörter extra","neben",()=>neueUeben(5)]]:[])]);
 }
 // Grammatik des aktuellen Themas (spiel.js): einmal am Tag nach der Vokabelrunde
 const grammatik=()=>window.grammatikHeute?grammatikHeute.info():{offen:false,fertig:false,name:""};
+// So uebe ich (S.art): mix = gemischt wie bisher, neu = nur Woerter, die noch nie gelernt wurden, wieder = nur Gelerntes
+const ARTEN=[["mix","Gemischt"],["neu","Nur neue"],["wieder","Nur wiederholen"]];
+const art=()=>ARTEN.some(([k])=>k===S.art)?S.art:"mix";
+// faellige zuerst und zaehlen fuers Fach, der Rest kommt als Zusatzuebung (schiebt das Fach nicht vor die Zeit nach oben)
+const alsWiederholung=liste=>{ const f=liste.filter(w=>L(w).d<=heute()), r=liste.filter(w=>L(w).d>heute());
+  return mischen([...f.slice(0,SITZUNG).map(w=>({w,s:"abfrage"})),...mischen(r).slice(0,Math.max(0,SITZUNG-f.length)).map(w=>({w,s:"schwer"}))]); };
+const wiederListe=()=>{ const f=faellige(); return f.length?f:auffrischen(); };
+function nurNeue(){ starteUebung(neue().slice(0,10).map(w=>({w,s:"neu"})),"Vokabeln: nur neue Wörter"); if(U){ U.heute=true; U.weiter={f:nurNeue,n:()=>neue().length}; } }
+function nurWieder(){ starteUebung(alsWiederholung(wiederListe()),"Vokabeln: wiederholen"); if(U){ U.heute=true; U.weiter={f:nurWieder,n:()=>wiederListe().length}; } }
+// Klick auf ein Fach im Karteikasten: genau die Woerter dieses Fachs (0 = noch nie gelernt)
+const imFach=i=>dran().filter(w=>L(w).f===i);
+function fachUeben(i){
+  if(!i){ starteUebung(neue().slice(0,10).map(w=>({w,s:"neu"})),"Vokabeln: neue Wörter"); if(U) U.weiter={f:()=>fachUeben(0),n:()=>neue().length}; return; }
+  starteUebung(alsWiederholung(imFach(i)),`Vokabeln: Fach ${i}`); if(U) U.weiter={f:()=>fachUeben(i),n:()=>imFach(i).length};
+}
 // Bekanntes zuerst, neue Woerter in kleinen Portionen dazwischen; reicht beides nicht fuers Tagesziel, kommt Gelerntes zum Auffrischen
 function heuteUeben(){
+  if(art()==="neu") return nurNeue();
+  if(art()==="wieder") return nurWieder();
   const o=offen();
   const f=faellige().slice(0,SITZUNG).map(w=>({w,s:"abfrage"}));
   const nn=Math.min(o.n,Math.max(5,SITZUNG-f.length),10), n=neue().slice(0,nn).map(w=>({w,s:"neu"}));
@@ -368,26 +388,36 @@ function testMenue(){
 }
 
 // ---------- Menues ----------
-function kasten(){
+// klick=true: jedes Fach ist ein Knopf und startet eine Uebung nur mit seinen Woertern (fachKlick verdrahtet es)
+function kasten(klick){
   const z=[0,0,0,0,0,0,0]; dran().forEach(w=>z[L(w).f]++);
   const wann=["noch neu","jeden Tag","nach 3 Tagen","nach 7 Tagen","nach 14 Tagen","nach 30 Tagen","nach 90 Tagen"];
-  return `<div class="kasten">${z.map((n,i)=>`<div class="fach"><b>${n}</b><span>${i?`Fach ${i}`:"Neu"}</span><small>${wann[i]}</small></div>`).join("")}</div>`;
+  const tag=klick?"button":"div";
+  return `<div class="kasten${klick?" klick":""}">${z.map((n,i)=>`<${tag} class="fach"${klick?` type="button" data-fach="${i}"${n?"":" disabled"} aria-label="${i?`Fach ${i}`:"Neue Wörter"} üben, ${n} Wörter"`:""}><b>${n}</b><span>${i?`Fach ${i}`:"Neu"}</span><small>${wann[i]}</small></${tag}>`).join("")}</div>`;
 }
+const fachKlick=el=>{ const k=el.querySelector(".kasten.klick"); if(k) k.onclick=e=>{ const b=e.target.closest("[data-fach]"); if(b&&!b.disabled){ $("ende").hidden=true; fachUeben(+b.dataset.fach); } }; };
 const modusName=v=>({seite:"Seiten",abschnitt:"Abschnitte",unit:"Units"})[v.nach||"abschnitt"];
 const auswahlText=v=>{ const m=v.nach||"abschnitt", sel=gewaehlt(v,m); return sel.length===GRUPPEN[m].length?`alle ${modusName(v)}`:sel.length===1?GRUPPEN[m].find(g=>g.key===sel[0])?.name||"":`${sel.length} ${modusName(v)}`; };
 function vokMenue(){
   aus++; ort="vok"; const o=offen(), bis=testTag()-heute(), k=kette();
   ruhe("Vokabeln",[bis>0?`Noch ${bis} ${bis===1?"Tag":"Tage"} bis zum Test.`:bis===0&&S.test?"Heute ist der Test.":"", k>1?`${k} Tage hintereinander geübt.`:"", `Jeden Tag mindestens ${ziel()} Wörter.`].filter(Boolean).join(" "));
   const fn=fokusNeu(), fs=[...new Set(fn.map(w=>w.bs?`S. ${w.bs}`:w.sec.name))], g=grammatik();
+  const a=art(), nn=neue().length, wl=wiederListe(), wf=faellige().length, gr=g.offen?`, dazu Grammatik: ${sicher(g.name)}`:g.fertig?", Grammatik fertig":"";
+  const heuteKarte=a==="neu"?{t:"Heute üben: nur neue",u:(nn?`${nn} ${nn===1?"Wort":"Wörter"} noch nie gelernt, je Runde 10`:"Keine neuen Wörter in deiner Auswahl")+gr,st:`${Math.min(geuebt(),ziel())} von ${ziel()}`,zu:!nn&&!g.offen,f:heuteUeben}
+    :a==="wieder"?{t:"Heute üben: nur wiederholen",u:(wf?`${wf} fällig`:wl.length?`nichts fällig, ${wl.length} zum Auffrischen`:"Noch nichts gelernt")+gr,st:`${Math.min(geuebt(),ziel())} von ${ziel()}`,zu:!wl.length&&!g.offen,f:heuteUeben}
+    :{t:"Heute üben",u:(o.alle?[o.f&&`${o.f} wiederholen`,o.n&&`${o.n} neu`,o.x&&`${o.x} auffrischen`].filter(Boolean).join(", "):"Wörter für heute fertig")+gr,
+      st:o.alle?`${Math.min(geuebt(),ziel())} von ${ziel()}`:g.offen?"Grammatik offen":"Fertig ✓",zu:!o.alle&&!g.offen,f:heuteUeben};
   karten([...(fn.length?[{t:"Neu im Unterricht",u:sicher(fs.slice(0,4).join(", ")+(fs.length>4?" …":"")),st:`${fn.length} neue Wörter`,f:()=>starteUebung(fn.slice(0,10).map(w=>({w,s:"neu"})),"Vokabeln: neu im Unterricht")}]:[]),
-    {t:"Heute üben",u:(o.alle?[o.f&&`${o.f} wiederholen`,o.n&&`${o.n} neu`,o.x&&`${o.x} auffrischen`].filter(Boolean).join(", "):"Wörter für heute fertig")+(g.offen?`, dazu Grammatik: ${sicher(g.name)}`:g.fertig?", Grammatik fertig":""),
-      st:o.alle?`${Math.min(geuebt(),ziel())} von ${ziel()}`:g.offen?"Grammatik offen":"Fertig ✓",zu:!o.alle&&!g.offen,f:heuteUeben},
+    heuteKarte,
     {t:"Was lerne ich?",u:"seitenweise, abschnittsweise oder unitweise",st:auswahlText(S),f:einstellen},
     {t:"Schwere Wörter",u:"nur, was zuletzt nicht saß",st:schwere().length?`${schwere().length} offen`:"nichts offen",zu:!schwere().length,f:schwereUeben},
     {t:"Vokabeltest",u:"20 Wörter wie in der Schule",st:S.test&&bis>=0?`Test: ${S.test.split("-").reverse().join(".")}`:"",f:testMenue},
     {t:"Neue Wörter extra",u:"fünf neue Wörter",zu:!neue().length,f:()=>neueUeben(5)},
     {t:"Wortliste",u:"alle Wörter nachsehen",f:wortliste}]);
-  $("spiele").insertAdjacentHTML("afterbegin",tagesStand()+kasten());
+  $("spiele").insertAdjacentHTML("afterbegin",tagesStand()+`<div class="modi uebart" role="group" aria-label="So übe ich">${ARTEN.map(([k,t])=>`<button type="button" data-art="${k}" aria-pressed="${k===a}">${t}</button>`).join("")}</div>`+kasten(true)
+    +`<p class="kastenhinweis"><small>Tipp auf ein Fach, dann übst du nur diese Wörter.</small></p>`);
+  $("spiele").querySelector(".uebart").onclick=e=>{ const b=e.target.closest("[data-art]"); if(b&&b.dataset.art!==a){ S.art=b.dataset.art; halte(); vokMenue(); } };
+  fachKlick($("spiele"));
 }
 // Auswahl der Gruppen, fuer das Kind (hier) und fuer die Eltern (app.js). v: Vokabelstand, speichern(v) nach jeder Aenderung.
 function wahlEl(v,speichern){
@@ -433,5 +463,5 @@ window.BUCH={ABSCHNITT,REIHE,idx,pos:buchPos,seite:buchSeite,erreicht,abschnitt,
   ausListenseite:n=>{ let t=null; for(const a of ABSCHNITT){ const s=(a.seite.match(/\d+/g)||[]).map(Number); if(s.length&&s[0]<=n) t=a; } return t; },
   // Seite im Schulbuch -> Abschnitt (aus dem Inhaltsverzeichnis, vokabelliste.js)
   ausSchulseite:n=>{ const t=(window.BUCHSEITEN||[]).find(([a,b])=>n>=a&&n<=b); return t&&idx(t[2])>=0?t[2]:null; }};
-window.vokPruef={leer,kasten,GRUPPEN,ZIEL,offen,geuebt,ziel,dran,auffrischen,auswahlText,tausch:x=>{const a=S; if(x) S=x; return a;},W,ALLE,ABSCHNITT,bewerte,bewerteSatz,vergleich,faellig,ablenker,halbe,L,S:()=>S,setTag:t=>heute=()=>t,U:()=>U,faellige,neue,neuProTag}; // fuer Tests
+window.vokPruef={leer,kasten,GRUPPEN,ZIEL,offen,geuebt,ziel,dran,auffrischen,auswahlText,tausch:x=>{const a=S; if(x) S=x; return a;},W,ALLE,ABSCHNITT,bewerte,bewerteSatz,vergleich,faellig,ablenker,halbe,L,S:()=>S,setTag:t=>heute=()=>t,U:()=>U,faellige,neue,neuProTag,art,fachUeben,imFach,heuteUeben,ende:()=>uebungFertig()}; // fuer Tests
 })();

@@ -235,3 +235,8 @@ dialog h3{margin:12px 0 4px;font-size:17px}
 .mform label{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .mform input[type=number]{margin:0 4px}
 .mform input[type=checkbox]{width:20px;height:20px;margin-right:6px}
+/* Vokabeln: So uebe ich + Faecher zum Antippen (08.12.2026) */
+.uebart,.kastenhinweis{grid-column:1/-1}.kastenhinweis{margin:-4px 0 0;text-align:center;color:var(--leise)}
+.kasten.klick .fach{font:inherit;color:inherit;cursor:pointer;transition:transform .1s,box-shadow .1s}
+.kasten.klick .fach:not(:disabled):hover{transform:translateY(-2px);outline:2px solid var(--gruen)}
+.kasten.klick .fach:disabled{opacity:.45;cursor:default}
