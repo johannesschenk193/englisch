@@ -240,3 +240,7 @@ dialog h3{margin:12px 0 4px;font-size:17px}
 .kasten.klick .fach{font:inherit;color:inherit;cursor:pointer;transition:transform .1s,box-shadow .1s}
 .kasten.klick .fach:not(:disabled):hover{transform:translateY(-2px);outline:2px solid var(--gruen)}
 .kasten.klick .fach:disabled{opacity:.45;cursor:default}
+/* Mathe: schriftlich rechnen, untereinander wie im Heft (09.12.2026) */
+.mschrift{border-collapse:collapse;margin:6px auto 10px;font:600 26px/1.25 ui-monospace,Consolas,monospace}
+.mschrift td{width:.78em;padding:0 1px;text-align:center;border:0;background:none}.mschrift td.op{padding-right:6px;color:var(--leise)}
+.mschrift tr.strich td{border-top:2.5px solid currentColor;height:6px}

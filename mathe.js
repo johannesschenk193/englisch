@@ -337,6 +337,68 @@ Object.assign(ZIEHEN,{
       tiles:zahlKarten([x.t1,x.t2,x.s],[a*d,x.t1+a*d,x.s/10,x.t2/10],true),bleibt:false,hilfe:x.klein,weg:x.weg}; })
 });
 
+// ---------- Schriftlich rechnen (Klassenarbeit Nr. 2 am 15.12.2026, Hausaufgabe S. 105: Kapitel 3.7 und 3.8) ----------
+// Die Buchseiten 102-107 sind nicht fotografiert (O-467). Erklaerung und Aufgaben folgen dem ueblichen Verfahren; bei der
+// Subtraktion bleibt die Erklaerung bewusst neutral (Ergaenzen oder Abziehen), weil das Schulverfahren nicht bekannt ist.
+const ziff=n=>String(n).split("").reverse().map(Number); // Einer zuerst
+const ausZiff=d=>d.reduce((s,x,i)=>s+x*10**i,0);
+const SP=["Einer","Zehner","Hunderter","Tausender","Zehntausender","Hunderttausender"];
+// Untereinander wie im Heft: rechtsbuendig, Rechenzeichen vor der letzten Zahl, Strich darunter
+function schrift(zahlen,op){ const L=Math.max(...zahlen.map(x=>String(x).length))+1;
+  const zeile=(x,z)=>`<tr><td class="op">${z||""}</td>${String(x).padStart(L," ").split("").map(c=>`<td>${c.trim()}</td>`).join("")}</tr>`;
+  return `<table class="mschrift" aria-label="${zahlen.join(` ${op} `)}">${zahlen.map((x,i)=>zeile(x,i===zahlen.length-1?op:"")).join("")}<tr class="strich"><td></td>${"<td></td>".repeat(L)}</tr></table>`; }
+// typische Fehler: Uebertrag vergessen, Zahlen linksbuendig, in einer Spalte "klein von gross"
+const ohneUebertragPlus=z=>{ const d=z.map(ziff), L=Math.max(...d.map(x=>x.length)); return ausZiff([...Array(L)].map((_,i)=>d.reduce((s,x)=>s+(x[i]||0),0)%10)); };
+const linksbuendig=z=>{ const L=Math.max(...z.map(x=>String(x).length)); return z.reduce((s,x)=>s+Number(String(x).padEnd(L,"0")),0); };
+const kleinVonGross=(a,b)=>{ const x=ziff(a), y=ziff(b); return ausZiff(x.map((v,i)=>Math.abs(v-(y[i]||0)))); };
+const ohneUebertragMinus=(a,b)=>{ const x=ziff(a), y=ziff(b); return ausZiff(x.map((v,i)=>(v-(y[i]||0)+10)%10)); };
+const ohneUebertragMal=(a,k)=>ausZiff(ziff(a).map(v=>v*k%10));
+function plusTipp(z,s){ return (i,v)=>v===ohneUebertragPlus(z)&&v!==s?"Da fehlt ein Übertrag. Ist eine Spalte 10 oder mehr, schreibst du nur die Einer hin und nimmst den Rest in die nächste Spalte mit."
+  :v===linksbuendig(z)&&v!==s?"Schreib die Zahlen rechtsbündig untereinander: Einer unter Einer, Zehner unter Zehner.":null; }
+function minusTipp(a,b){ const r=a-b; return (i,v)=>v===kleinVonGross(a,b)&&v!==r?"Du hast in einer Spalte unten minus oben gerechnet. Es heißt immer oben minus unten. Ist oben zu wenig, rechnest du mit 10 mehr und denkst an den Übertrag."
+  :v===ohneUebertragMinus(a,b)&&v!==r?"Da fehlt ein Übertrag. Hast du in einer Spalte mit 10 mehr gerechnet, musst du das in der nächsten Spalte ausgleichen.":v===a+b?"Hier wird abgezogen, nicht addiert.":null; }
+const MINUSPROBE=(a,b)=>`Probe mit der Umkehraufgabe: ${fz(a-b)} + ${fz(b)} = ${fz(a)}.`;
+// Zahl mit n Stellen und moeglichst vielen Uebertraegen beim Addieren
+function mitUebertrag(n,partner){ for(let v=0;v<50;v++){ const x=R.int(10**(n-1),10**n-1); if(!partner) return x; const u=ziff(x).filter((d,i)=>d+(ziff(partner)[i]||0)>=10).length; if(u>=Math.min(2,n-1)) return x; } return R.int(10**(n-1),10**n-1); }
+function minusPaar(n){ for(let v=0;v<80;v++){ const a=R.int(10**(n-1)*2,10**n-1), b=R.int(10**(n-2)||1,a-1), x=ziff(a), y=ziff(b);
+  if(x.filter((d,i)=>d<(y[i]||0)).length>=Math.min(2,n-1)) return {a,b}; } const a=R.int(10**(n-1)*2,10**n-1); return {a,b:R.int(1,a-1)}; }
+// Spaltenweise addieren zum Ziehen: Einer, Zehner, Hunderter ... mit Uebertrag
+function spalten(a,b){ const x=ziff(a), y=ziff(b), L=Math.max(x.length,y.length), z=[]; let u=0;
+  for(let i=0;i<L;i++){ const s=(x[i]||0)+(y[i]||0)+u, t=[x[i]||0,y[i]||0].join(" + ")+(u?` + ${u}`:"");
+    z.push({s:`${SP[i]}: ${t}${u?" (Übertrag)":""} = {0}`,as:[String(s)],t:u?`Den Übertrag ${u} aus der Spalte davor nicht vergessen.`:"Nur die Ziffern dieser Spalte zusammenzählen."}); u=Math.floor(s/10); }
+  return z; }
+// Mal zweistellig wie beim Zerlegen: 324 · 23 = 324 · 20 + 324 · 3
+const malZerl=(a,b)=>{ const z=Math.floor(b/10)*10, e=b%10; return {z,e,t1:a*z,t2:a*e,s:a*b,weg:`${fz(a)} · ${b} = ${fz(a)} · ${z} + ${fz(a)} · ${e} = ${fz(a*z)} + ${fz(a*e)} = ${fz(a*b)}`}; };
+const ueberschlag=x=>{ const L=String(x).length, k=10**(L-1); return Math.round(x/k)*k; };
+// Sachaufgaben mit Groessen: plus und minus
+const SPLUS=[
+ ()=>{ const t=[R.int(180,520),R.int(180,520),R.int(120,480)]; return {f:"{0} km",a:t.reduce((s,x)=>s+x,0),z:t,frage:`Familie Kaya fährt in den Urlaub. Am ersten Tag fährt sie ${t[0]} km, am zweiten ${t[1]} km, am dritten ${t[2]} km. Wie weit fährt sie insgesamt?`,weg:`${t.join(" km + ")} km = ${fz(t.reduce((s,x)=>s+x,0))} km`}; },
+ ()=>{ const p=R.int(389,899), g=R.int(120,p-60); return {f:"{0} €",a:p-g,minus:[p,g],frage:`Ein E-Bike-Helm und ein Fahrradschloss kosten zusammen ${p} €. Emil hat schon ${g} € gespart. Wie viel Geld fehlt ihm noch?`,weg:`${p} € − ${g} € = ${p-g} €`}; },
+ ()=>{ const a=R.int(1,3), b=R.int(10,95), c=R.int(40,98), d=R.int(1,2), e=R.int(5,95), s=a*100+b+c+d*100+e;
+   return {f:"{0} cm",a:s,z:[a*100+b,c,d*100+e],frage:`Lena baut ein Regal aus drei Brettern: ${a} m ${b} cm, ${c} cm und ${d} m ${e} cm. Wie lang sind die Bretter zusammen in cm?`,weg:`${a} m ${b} cm = ${a*100+b} cm, ${d} m ${e} cm = ${d*100+e} cm. ${a*100+b} cm + ${c} cm + ${d*100+e} cm = ${s} cm`}; },
+ ()=>{ const t=R.int(5,9), schon=R.int(2,t-1)*1000+R.int(105,985); return {f:"{0} kg",a:t*1000-schon,minus:[t*1000,schon],frage:`Ein Lkw darf ${t} t laden. Es sind schon ${Math.floor(schon/1000)} t ${schon%1000} kg aufgeladen. Wie viel kg darf noch dazu?`,weg:`${t} t = ${fz(t*1000)} kg, ${Math.floor(schon/1000)} t ${schon%1000} kg = ${fz(schon)} kg. ${fz(t*1000)} kg − ${fz(schon)} kg = ${fz(t*1000-schon)} kg`}; },
+ ()=>{ const h=R.int(2650,4800), ab=R.int(870,1980); return {f:"{0} m",a:h-ab,minus:[h,ab],frage:`Ein Berg ist ${fz(h)} m hoch. Die Hütte liegt ${fz(ab)} m unter dem Gipfel. Auf welcher Höhe liegt die Hütte?`,weg:`${fz(h)} m − ${fz(ab)} m = ${fz(h-ab)} m`}; },
+ ()=>{ const k=R.int(12500,48000), a=R.int(Math.floor(k/8),Math.floor(k/3)), b=R.int(Math.floor(k/10),Math.floor(k/3)); return {f:"{0} €",a:k-a-b,minus:[k,a+b],frage:`Ein Verein hat ${fz(k)} € in der Kasse. Er bezahlt neue Trikots für ${fz(a)} € und eine Busfahrt für ${fz(b)} €. Wie viel Geld bleibt übrig?`,weg:`Erst die Ausgaben addieren: ${fz(a)} € + ${fz(b)} € = ${fz(a+b)} €. Dann ${fz(k)} € − ${fz(a+b)} € = ${fz(k-a-b)} €`}; }];
+// Sachaufgaben mit Groessen: mal, auch mit Massstab
+const SMAL=[
+ ()=>{ const k=R.int(12,38), n=R.int(14,48); return {f:"{0} kg",a:k*n,m:[k,n],frage:`Eine Kiste Äpfel wiegt ${k} kg. Auf dem Lkw stehen ${n} Kisten. Wie schwer sind alle Kisten zusammen?`,weg:`${n} · ${k} kg = ${fz(k*n)} kg`}; },
+ ()=>{ const p=R.int(14,39), n=R.int(23,32); return {f:"{0} €",a:p*n,m:[p,n],frage:`Die Klasse 5c fährt in den Zoo. Eine Fahrkarte mit Eintritt kostet ${p} €. ${n} Kinder fahren mit. Wie viel kostet das zusammen?`,weg:`${n} · ${p} € = ${fz(p*n)} €`}; },
+ ()=>{ const w=R.int(18,64), t=R.pick([185,190,195,188]); return {f:"{0} km",a:w*t,m:[w,t],frage:`Ein Schulbus fährt jeden Schultag ${w} km. Ein Schuljahr hat ${t} Schultage. Wie viele km fährt der Bus im Schuljahr?`,weg:`${t} · ${w} km = ${fz(w*t)} km`}; },
+ ()=>{ const m=R.pick([25000,50000,20000]), b=R.int(11,29), cm=b*m; return {f:"{0} m",a:cm/100,m:[b,m],frage:`Auf einer Wanderkarte im Maßstab 1 : ${fz(m)} ist der Weg ${b} cm lang. Wie lang ist er in Wirklichkeit in m?`,weg:`${b} cm · ${fz(m)} = ${fz(cm)} cm = ${fz(cm/100)} · 100 cm = ${fz(cm/100)} m`}; },
+ ()=>{ const g=R.int(125,480), n=R.int(12,36), s=g*n; return {f:"{0} g",a:s,m:[g,n],frage:`Eine Packung Nudeln wiegt ${g} g. Im Regal stehen ${n} Packungen. Wie viel g sind das?`,weg:`${n} · ${g} g = ${fz(s)} g${s>=1000?` = ${fz(Math.floor(s/1000))} kg ${s%1000} g`:""}`}; },
+ ()=>{ const m=R.pick([50,100,200]), b=R.int(13,48), r=b*m; return {f:"{0} m",a:r/100,m:[b,m],frage:`Auf dem Plan im Maßstab 1 : ${m} ist die Turnhalle ${b} cm lang. Wie lang ist sie in Wirklichkeit in m?`,weg:`${b} cm · ${m} = ${fz(r)} cm = ${fz(r/100)} m`}; }];
+Object.assign(ZIEHEN,{
+ sa_spalten:Z("sa_spalten","Spalte für Spalte","Einer, Zehner, Hunderter mit Übertrag",()=>{ const a=mitUebertrag(3); return {a,b:mitUebertrag(3,a)}; },
+  ({a,b})=>{ const z=spalten(a,b), ans=z.flatMap(x=>x.as).map(Number);
+    return {typ:"ziehen",schema:true,bild:schrift([a,b],"+"),frage:"Rechne von rechts nach links, Spalte für Spalte. Von jeder Spalte schreibst du die Einer hin, der Zehner wandert als Übertrag weiter.",zeilen:[...z,{s:"Ergebnis: {0}",as:[fz(a+b)],t:"Von jeder Spalte die Einerziffer, ganz vorn der letzte Übertrag."}],
+      tiles:zahlKarten([...ans,a+b],[ohneUebertragPlus([a,b]),a+b+100]),bleibt:true,hilfe:"Ist eine Spalte 10 oder mehr, schreibst du die Einer hin. Die Zehner wandern als Übertrag in die nächste Spalte.",weg:`${fz(a)} + ${fz(b)} = ${fz(a+b)}`}; }),
+ sm_zerl:Z("sm_zerl","Zweistellig zerlegen","324 · 23 = 324 · 20 + 324 · 3",()=>{ let b; do b=R.int(12,49); while(b%10===0); return {a:R.int(112,489),b}; },
+  ({a,b})=>{ const x=malZerl(a,b);
+    return {typ:"ziehen",schema:true,frage:`Rechne ${fz(a)} · ${b} in zwei Teilen: erst mal ${x.z}, dann mal ${x.e}.`,
+      zeilen:[{s:`${fz(a)} · ${b} = ${fz(a)} · ${x.z} + ${fz(a)} · ${x.e}`,as:[]},{s:"= {0} + {1}",as:[fz(x.t1),fz(x.t2)],t:`${fz(a)} · ${x.z}: rechne ${fz(a)} · ${x.z/10} und häng eine 0 an.`},{s:"= {0}",as:[fz(x.s)],t:"Jetzt die beiden Teile addieren."}],
+      tiles:zahlKarten([x.t1,x.t2,x.s],[x.t1/10,x.t1/10+x.t2,x.s+x.t2]),bleibt:false,hilfe:`Beim schriftlichen Rechnen steht die Zeile für ${fz(a)} · ${x.z/10} eine Stelle weiter links. Das ist dasselbe wie ${fz(a)} · ${x.z}.`,weg:x.weg}; })
+});
+
 // ---------- Erklaerseiten und Aufgaben, Reihenfolge wie im Buch ----------
 const BEREICHE=[
 {id:"m_fund",kap:"1.0",icon:"🧱",name:"Dein Fundament",was:"Stellenwerttafel, Wert einer Ziffer, vergleichen",
@@ -692,7 +754,72 @@ const BEREICHE=[
   E("ma_karte","Auf der Landkarte","km und Wegweiser",()=>R.ja(.6)?{m:R.pick([10000,20000,25000,50000,100000,200000,250000,500000]),b:R.int(2,15),r:0}:{m:R.pick([10000,20000,25000,50000]),b:R.int(2,12),r:1},
    ({m,b,r})=>{ if(r){ const e=b*m/100; return {frage:`Ein Wegweiser zeigt: „Museum ${fz(e)} m“. Wie viele cm sind das auf dem Stadtplan im Maßstab <b>1 : ${fz(m)}</b>?`,f:"{0} cm",a:[b],hilfe:`${fz(e)} m = ${fz(e*100)} cm. Dann geteilt durch ${fz(m)}.`,weg:`${fz(e*100)} cm : ${fz(m)} = ${b} cm`,tipp:(i,v)=>gleich(v,e/m)?"Erst die Meter in Zentimeter umrechnen.":null}; }
      const a=b*m/100000; return {frage:`Landkarte im Maßstab <b>1 : ${fz(m)}</b>. Zwei Orte liegen auf der Karte ${b} cm auseinander. Wie weit ist das in Wirklichkeit?`,f:"{0} km",a:[a],hilfe:`${b} cm · ${fz(m)} = ${fz(b*m)} cm. 100 000 cm sind 1 km.`,weg:`${b} cm · ${fz(m)} = ${fz(b*m)} cm = ${fz(b*m/100)} · 100 cm = ${fz(b*m/100)} m = ${fz(a)} km`,
-       tipp:(i,v)=>gleich(v,b*m/100)?"Das sind Meter. In Kilometer: geteilt durch 1000.":v===b*m?"Das sind Zentimeter. 100 000 cm sind 1 km.":null}; })]}
+       tipp:(i,v)=>gleich(v,b*m/100)?"Das sind Meter. In Kilometer: geteilt durch 1000.":v===b*m?"Das sind Zentimeter. 100 000 cm sind 1 km.":null}; })]},
+
+// Kapitel 3.7 und 3.8: Klassenarbeit Nr. 2 am 15.12.2026 (Hausaufgabe 09.12.: S. 105). frei: offen, egal wo das Kind im Buch steht.
+{id:"m_schradd",kap:"3.7",frei:true,icon:"➕",name:"Schriftlich addieren und subtrahieren",was:"untereinander, mit Übertrag",
+ erkl:{s:"102–104",wozu:"Große Zahlen addierst und subtrahierst du schriftlich: untereinander geschrieben, Spalte für Spalte.",
+  teile:[["Untereinander schreiben",["Schreib die Zahlen rechtsbündig untereinander: Einer unter Einer, Zehner unter Zehner.","Darunter ziehst du einen Strich. Das Ergebnis kommt unter den Strich."]],
+   ["Schriftlich addieren",["Fang rechts bei den Einern an und geh nach links.","Ist eine Spalte 10 oder mehr, schreibst du die Einer hin. Die Zehner nimmst du als Übertrag mit in die nächste Spalte.","Den Übertrag schreibst du klein unter die nächste Spalte und zählst ihn dort mit."]],
+   ["Schriftlich subtrahieren",["Auch hier von rechts nach links, immer oben minus unten.","Ist die obere Ziffer zu klein, rechnest du mit 10 mehr. Das gleichst du in der nächsten Spalte mit dem Übertrag aus. Schreib es so auf, wie ihr es in der Schule macht.","Mehrere Zahlen abziehen: erst die abzuziehenden Zahlen addieren, dann einmal subtrahieren."]],
+   ["Prüfen",["Überschlag vorher: 4 870 + 3 120 ist ungefähr 5 000 + 3 000 = 8 000.","Subtraktion prüfst du mit der Umkehraufgabe: Ergebnis + abgezogene Zahl = Ausgangszahl."]]],
+  tab:TAB(["Spalte","Rechnung","schreib","Übertrag"],[["Einer","7 + 8 = 15","5","1"],["Zehner","4 + 6 + 1 = 11","1","1"],["Hunderter","3 + 2 + 1 = 6","6","0"]]),
+  bsp:[["347 + 268","Einer 7 + 8 = 15, schreib 5, Übertrag 1. Zehner 4 + 6 + 1 = 11, schreib 1, Übertrag 1. Hunderter 3 + 2 + 1 = 6. Ergebnis 615."],
+   ["5 003 − 1 287","Ergebnis 3 716. Probe: 3 716 + 1 287 = 5 003."],["2 450 + 87 + 1 306","Rechtsbündig: die 87 steht unter 50 und 06. Ergebnis 3 843."]],
+  achtung:["Nicht linksbündig schreiben: 87 gehört unter die Zehner und Einer, nicht unter die Tausender.","Beim Subtrahieren nie unten minus oben rechnen, weil es leichter ist: 52 − 38 ist nicht 26.","Den Übertrag nicht vergessen, auch nicht in der letzten Spalte."],maus:"Einer unter Einer, von rechts nach links, Übertrag mitnehmen."},
+ ebenen:[
+  ZIEHEN.sa_spalten,
+  E("sa_plus","Zwei Zahlen addieren","untereinander mit Übertrag",()=>{ const n=R.int(3,5), a=mitUebertrag(n); return {z:[a,mitUebertrag(R.ja(.7)?n:n-1,a)]}; },
+   ({z})=>{ const s=z[0]+z[1]; return {bild:schrift(z,"+"),frage:"Rechne schriftlich.",f:`${fz(z[0])} + ${fz(z[1])} = {0}`,a:[s],weg:`${fz(z[0])} + ${fz(z[1])} = ${fz(s)}`,tipp:plusTipp(z,s)}; }),
+  E("sa_drei","Drei Zahlen addieren","verschieden lang, rechtsbündig",()=>{ const L=[R.int(3,5),R.int(2,4),R.int(2,5)]; return {z:L.map(n=>R.int(10**(n-1),10**n-1))}; },
+   ({z})=>{ const s=z.reduce((a,b)=>a+b,0); return {frage:`Schreib untereinander und rechne: <b>${z.map(fz).join(" + ")}</b>`,f:"{0}",a:[s],hilfe:`So steht es im Heft:${schrift(z,"+")}`,weg:`${z.map(fz).join(" + ")} = ${fz(s)}`,tipp:plusTipp(z,s)}; }),
+  E("sa_minus","Subtrahieren","oben minus unten, mit Übertrag",()=>minusPaar(R.int(3,5)),
+   ({a,b})=>({bild:schrift([a,b],"−"),frage:"Rechne schriftlich.",f:`${fz(a)} − ${fz(b)} = {0}`,a:[a-b],weg:`${fz(a)} − ${fz(b)} = ${fz(a-b)}. ${MINUSPROBE(a,b)}`,tipp:minusTipp(a,b)})),
+  E("sa_null","Subtrahieren mit Nullen","5 003 − 1 287",()=>{ const a=R.pick([R.int(2,9)*1000+R.int(1,9),R.int(2,9)*1000+R.int(1,9)*10,R.int(1,9)*10000+R.int(1,99)*10,R.int(2,9)*10000+R.int(1,9)*100+R.int(1,9),R.int(2,9)*1000]);
+     return {a,b:R.int(Math.floor(a/5),a-1)}; },
+   ({a,b})=>({bild:schrift([a,b],"−"),frage:"Rechne schriftlich. Achtung, oben stehen Nullen.",f:`${fz(a)} − ${fz(b)} = {0}`,a:[a-b],hilfe:"Bei einer 0 oben rechnest du mit 10 mehr. Der Übertrag wandert in die nächste Spalte, auch über mehrere Nullen hinweg.",weg:`${fz(a)} − ${fz(b)} = ${fz(a-b)}. ${MINUSPROBE(a,b)}`,tipp:minusTipp(a,b)})),
+  E("sa_mehr","Mehrere abziehen","erst addieren, dann subtrahieren",()=>{ const a=R.int(4000,98000), b=R.int(Math.floor(a/6),Math.floor(a/3)), c=R.int(Math.floor(a/8),Math.floor(a/3)); return {a,b,c}; },
+   ({a,b,c})=>{ const r=a-b-c; return {frage:`Rechne: <b>${fz(a)} − ${fz(b)} − ${fz(c)}</b>`,f:"{0}",a:[r],hilfe:`Erst ${fz(b)} + ${fz(c)} = ${fz(b+c)}, dann ${fz(a)} − ${fz(b+c)}.`,weg:`${fz(b)} + ${fz(c)} = ${fz(b+c)}. ${fz(a)} − ${fz(b+c)} = ${fz(r)}`,
+     tipp:(i,v)=>v===a-b?`Das ist erst ${fz(a)} − ${fz(b)}. Es fehlt noch − ${fz(c)}.`:v===a-b+c?`Beide Zahlen werden abgezogen: − ${fz(b)} und − ${fz(c)}.`:minusTipp(a,b+c)(i,v)}; }),
+  E("sa_text","Sachaufgaben mit Größen","km, €, kg, m und cm",()=>({i:R.int(0,SPLUS.length-1),s:R.int(1,1e9)}),
+   ({i,s})=>{ const st=Math.random; let k=s; Math.random=()=>(k=(k*16807)%2147483647)/2147483647; let x; try{ x=SPLUS[i](); } finally{ Math.random=st; }
+     return {frage:x.frage,f:x.f,a:[x.a],weg:x.weg,tipp:x.minus?minusTipp(...x.minus):x.z?plusTipp(x.z,x.a):null}; })]},
+
+{id:"m_schrmul",kap:"3.8",frei:true,icon:"✏️",name:"Schriftlich multiplizieren",was:"mal einstellig, zweistellig, mit Nullen",
+ erkl:{s:"105–107",wozu:"Große Zahlen nimmst du schriftlich mal. Du rechnest mit dem Einmaleins und den Überträgen.",
+  teile:[["Mal eine einstellige Zahl",["Fang rechts an: Jede Ziffer mal die Zahl.","Ist das Ergebnis 10 oder mehr, schreibst du die Einer hin und nimmst die Zehner als Übertrag mit.","Den Übertrag zählst du erst nach dem Malnehmen der nächsten Ziffer dazu: 4 · 7 = 28, plus Übertrag 3 = 31."]],
+   ["Mal eine zweistellige Zahl",["324 · 23 heißt 324 · 20 + 324 · 3.","Im Heft rechnest du erst 324 · 2 = 648 und schreibst das eine Stelle weiter links: das sind 6 480.","Darunter 324 · 3 = 972, rechtsbündig. Dann beide Zeilen addieren: 6 480 + 972 = 7 452."]],
+   ["Nullen",["Mal 30 ist mal 3 und dann eine 0 anhängen: 47 · 30 = 141 · 10 = 1 410.","Eine 0 in der Mitte nicht überspringen: 305 · 4 = 1 220, denn 0 · 4 = 0 plus Übertrag 2."]],
+   ["Prüfen mit dem Überschlag",["Runde beide Zahlen grob: 389 · 21 ist ungefähr 400 · 20 = 8 000.","Liegt dein Ergebnis weit daneben, zum Beispiel bei 800 oder 80 000, hast du dich verrechnet."]]],
+  tab:TAB(["324 · 23","im Heft"],[["324 · 2","648 (eine Stelle nach links)"],["324 · 3","972"],["zusammen","7 452"]]),
+  bsp:[["237 · 4","7 · 4 = 28, schreib 8, Übertrag 2. 3 · 4 = 12, plus 2 = 14, schreib 4, Übertrag 1. 2 · 4 = 8, plus 1 = 9. Ergebnis 948."],
+   ["324 · 23","324 · 20 = 6 480 und 324 · 3 = 972. Zusammen 7 452."],["Überschlag 389 · 21","400 · 20 = 8 000. Das genaue Ergebnis 8 169 passt."]],
+  achtung:["Den Übertrag erst nach dem Malnehmen dazuzählen, nicht vorher: 4 · (7 + 3) ist falsch.","Die zweite Zeile beim zweistelligen Malnehmen rückt eine Stelle nach links. Sonst ist das Ergebnis viel zu klein.","Eine 0 in der Mitte zählt mit: 305 · 4 ist nicht 35 · 4."],maus:"Erst mal, dann Übertrag dazu. Zweite Zeile eine Stelle nach links."},
+ ebenen:[
+  ZIEHEN.sm_zerl,
+  E("sm_eins","Mal einstellig","237 · 4 mit Übertrag",()=>{ const n=R.ja(.5)?3:4; return {a:R.int(10**(n-1),10**n-1),k:R.int(3,9)}; },
+   ({a,k})=>({frage:"Rechne schriftlich.",f:`${fz(a)} · ${k} = {0}`,a:[a*k],weg:`${fz(a)} · ${k} = ${fz(a*k)}`,
+     tipp:(i,v)=>v===ohneUebertragMal(a,k)&&v!==a*k?"Da fehlen die Überträge. Ist ein Ergebnis 10 oder mehr, schreibst du die Einer hin und zählst die Zehner bei der nächsten Ziffer dazu.":null})),
+  E("sm_zehn","Mal Zehnerzahlen","47 · 30 und 125 · 400",()=>({a:R.int(12,499),k:R.int(2,9),n:R.pick([10,10,100])}),
+   ({a,k,n})=>({frage:"Rechne. Tipp: erst ohne die Nullen, dann anhängen.",f:`${fz(a)} · ${fz(k*n)} = {0}`,a:[a*k*n],weg:`${fz(a)} · ${k} = ${fz(a*k)}, dann ${n===10?"eine 0":"zwei Nullen"} anhängen: ${fz(a*k*n)}`,
+     tipp:(i,v)=>v===a*k?`Das ist erst ${fz(a)} · ${k}. Jetzt noch ${n===10?"die 0":"die beiden Nullen"} anhängen.`:null})),
+  E("sm_zwei","Mal zweistellig","324 · 23 in zwei Zeilen",()=>{ let b; do b=R.int(12,89); while(b%10===0); return {a:R.int(112,899),b}; },
+   ({a,b})=>{ const x=malZerl(a,b); return {frage:`Rechne <b>${fz(a)} · ${b}</b> in zwei Zeilen: erst ${fz(a)} · ${x.z}, dann ${fz(a)} · ${x.e}, dann beide zusammen.`,f:`{0} + {1} = {2}`,a:[x.t1,x.t2,x.s],
+     hilfe:`Die erste Zeile ist ${fz(a)} · ${x.z/10} = ${fz(x.t1/10)}, eine Stelle weiter links, also ${fz(x.t1)}.`,weg:x.weg,
+     tipp:(i,v)=>i===0&&v===x.t1/10?`Das ist ${fz(a)} · ${x.z/10}. Mal ${x.z} heißt: eine 0 anhängen.`:i===2&&v===x.t1/10+x.t2?"Die erste Zeile rückt eine Stelle nach links. Sie zählt zehnmal so viel.":i===2&&(v===ohneUebertragPlus([x.t1,x.t2]))?"Beim Zusammenzählen fehlt ein Übertrag.":null}; },8),
+  E("sm_null","Nullen in der Mitte","305 · 24 und 2 008 · 6",()=>{ const a=R.pick([R.int(1,9)*100+R.int(1,9),R.int(1,9)*1000+R.int(1,9),R.int(1,9)*1000+R.int(1,9)*10+R.int(0,9),R.int(1,9)*100+R.int(1,9)]); return {a,b:R.ja(.5)?R.int(3,9):R.int(12,48)}; },
+   ({a,b})=>({frage:"Rechne schriftlich. Achtung, die Null in der Mitte zählt mit.",f:`${fz(a)} · ${b} = {0}`,a:[a*b],hilfe:"Auch 0 mal eine Zahl schreibst du hin: 0 · 4 = 0, dazu kommt der Übertrag.",weg:b>9?malZerl(a,b).weg:`${fz(a)} · ${b} = ${fz(a*b)}`,
+     tipp:(i,v)=>{ const ohne=Number(String(a).replace(/0/g,""))*b; return v===ohne&&v!==a*b?"Die 0 in der Mitte darfst du nicht weglassen.":b<10&&v===ohneUebertragMal(a,b)?"Da fehlen die Überträge.":null; }})),
+  E("sm_ueber","Kann das stimmen?","Überschlag",()=>({a:R.int(110,980),b:R.int(11,89),k:R.int(0,2),d:R.pick([1,2,3,4,-1,-2,-3,-4])+R.pick([0,0,100,-100])}),
+   ({a,b,k,d})=>{ const s=a*b, u=ueberschlag(a)*ueberschlag(b), f=[[s*10,Math.round(s/10)],[s*10,s+d],[Math.round(s/10),s+d]][k], o=[s,...f].sort((x,y)=>x-y).map(fz);
+     return wahl(`Welches Ergebnis kann zu <b>${fz(a)} · ${b}</b> passen? Mach erst einen Überschlag und schau auf die letzte Ziffer.`,fz(s),o,{t:`Überschlag: ${fz(ueberschlag(a))} · ${ueberschlag(b)} = ${fz(u)}. Welches Ergebnis liegt in der Nähe? Und welche Einerziffer muss hinten stehen?`,
+       weg:`Überschlag ${fz(ueberschlag(a))} · ${ueberschlag(b)} = ${fz(u)}. Genau: ${fz(a)} · ${b} = ${fz(s)}. Die Einerziffer: ${a%10} · ${b%10} endet auf ${a%10*(b%10)%10}.`}); }),
+  E("sm_gross","Mal dreistellig","412 · 135",()=>({a:R.int(105,689),b:R.int(102,349)}),
+   ({a,b})=>({frage:"Rechne schriftlich. Jede Zeile rückt eine Stelle weiter nach links.",f:`${fz(a)} · ${b} = {0}`,a:[a*b],hilfe:`${fz(a)} · ${b} = ${fz(a)} · ${Math.floor(b/100)*100} + ${fz(a)} · ${Math.floor(b/10)%10*10} + ${fz(a)} · ${b%10}`,
+     weg:`${fz(a*Math.floor(b/100)*100)} + ${fz(a*(Math.floor(b/10)%10)*10)} + ${fz(a*(b%10))} = ${fz(a*b)}`,tipp:(i,v)=>v===a*(Math.floor(b/100)+Math.floor(b/10)%10+b%10)?"Die Zeilen rücken je eine Stelle nach links: Hunderter, Zehner, Einer.":null}),8),
+  E("sm_text","Sachaufgaben","Kisten, Fahrkarten, Maßstab",()=>({i:R.int(0,SMAL.length-1),s:R.int(1,1e9)}),
+   ({i,s})=>{ const st=Math.random; let k=s; Math.random=()=>(k=(k*16807)%2147483647)/2147483647; let x; try{ x=SMAL[i](); } finally{ Math.random=st; }
+     return {frage:x.frage,f:x.f,a:[x.a],weg:x.weg,tipp:(j,v)=>v===x.m[0]+x.m[1]?"Hier wird malgenommen, nicht addiert.":null}; },8)]}
 ];
 const EB={}; BEREICHE.forEach(b=>b.ebenen.forEach(e=>{ e.b=b; EB[e.id]=e; }));
 
@@ -710,6 +837,13 @@ const START="1.8";
 const RE=ABS.map(a=>a.id), aidx=id=>RE.indexOf(id), abs=id=>ABS[aidx(id)];
 const posVon=m=>aidx(m?.buch?.pos)>=0?m.buch.pos:START;
 const erreichtVon=(m,id)=>aidx(id)<=aidx(posVon(m));
+const bOffen=(m,b)=>!!b.frei||erreichtVon(m,b.kap); // frei: Klassenarbeitsthema, offen unabhaengig vom Buchstand
+// Klassenarbeit Nr. 2 am 15.12.2026 (Sdui, Lehrerin): "Groessen, Massstaebe, schriftliche Addition, Subtraktion und Multiplikation".
+// Bis zum Tag der Arbeit: eigene Karte im Mathe-Menue, und "Heute ueben" nimmt die beiden neuen Themen als Schwerpunkt dazu.
+const KA={key:"ka2",tag:Date.UTC(2026,11,15)/864e5,datum:"15.12.",titel:"Klassenarbeit am 15.12.",was:"Größen, Maßstab, schriftlich plus, minus und mal",
+  neu:["m_schradd","m_schrmul"],teile:[[["m_schradd"],6],[["m_schrmul"],6],[["m_laenge","m_gewicht","m_zeit","m_geld","m_komma","m_schaetz"],5],[["m_mass"],3]]};
+const kaAktiv=()=>heute()<=KA.tag;
+const kaThema=id=>KA.neu.includes(id)||id==="m_rkomma"||KA.teile.some(([ids])=>ids.includes(id));
 // Kapitelanfangsseiten (5, 41, 81, 127, 155, 179) gehoeren zum neuen Kapitel
 function ausSeite(s){ if(!(s>=1&&s<=248)) return null; const k={41:"2.0",81:"3.0",127:"4.0",155:"5.0",179:"6.0"}[s]; if(k) return abs(k); let t=ABS[0]; for(const a of ABS) if(a.seite<=s) t=a; return t; }
 const mitAufgaben=new Set(BEREICHE.map(b=>b.kap));
@@ -730,9 +864,9 @@ const ketten=b=>b.ebenen.reduce((k,e,i)=>(i&&!e.kette?k[k.length-1].push(e):k.pu
 const offeneEbenen=(b,m)=>b.ebenen.filter((e,i)=>!ezu(b,i,m));
 const fertigB=(b,m)=>b.ebenen.every(e=>m.geschafft?.[e.id]);
 const zahlB=(b,m)=>[b.ebenen.filter(e=>m.geschafft?.[e.id]).length,b.ebenen.length];
-const offenB=m=>BEREICHE.filter(b=>erreichtVon(m,b.kap));
+const offenB=m=>BEREICHE.filter(b=>bOffen(m,b));
 const fKey=x=>x.e+"|"+JSON.stringify(x.p);
-const offeneFehler=(m,bid)=>Object.values(m.fehler||{}).filter(x=>x.rest>0&&EB[x.e]&&(!bid||EB[x.e].b.id===bid)&&erreichtVon(m,EB[x.e].b.kap)).sort((a,b)=>b.t-a.t);
+const offeneFehler=(m,bid)=>Object.values(m.fehler||{}).filter(x=>x.rest>0&&EB[x.e]&&(!bid||EB[x.e].b.id===bid)&&bOffen(m,EB[x.e].b)).sort((a,b)=>b.t-a.t);
 const gewicht=it=>it.typ==="ziehen"?it.zeilen.reduce((n,z)=>n+z.as.length,0):1;
 function mach(x){ const e=EB[x.e], it={typ:"eingabe",art:"zahl",...e.mach(x.p)}; it.e=e;
   // Zieh-Zeilen vereinheitlichen: s = HTML mit {0}, {1} ... fuer die Luecken, as = Antworten in dieser Reihenfolge
@@ -783,17 +917,20 @@ function weiterBis(id){
 // ---------- Menues ----------
 // fo: die Schwerpunkte, die noch nicht fertig sind (Reihenfolge wie bei den Eltern), th: das aktuelle Thema im Buch
 function heuteTeile(m){
-  const fo=fokusVon(m,KERN.nr).map(id=>BEREICHE.find(b=>b.id===id)).filter(b=>b&&erreichtVon(m,b.kap)&&!fertigB(b,m)), pos=posVon(m), k=abs(pos).k;
-  let th=BEREICHE.filter(b=>b.kap===pos); if(!th.length) th=BEREICHE.filter(b=>abs(b.kap).k===k&&erreichtVon(m,b.kap)); if(!th.length) th=offenB(m);
+  // bis zur Klassenarbeit: die neuen Themen vorn, von den Schwerpunkten nur, was in der Arbeit drankommt (Runden pausiert)
+  const ids=kaAktiv()?[...new Set([...KA.neu,...fokusVon(m,KERN.nr).filter(kaThema)])]:fokusVon(m,KERN.nr);
+  const fo=ids.map(id=>BEREICHE.find(b=>b.id===id)).filter(b=>b&&bOffen(m,b)&&!fertigB(b,m)), pos=posVon(m), k=abs(pos).k;
+  let th=BEREICHE.filter(b=>b.kap===pos); if(!th.length) th=BEREICHE.filter(b=>abs(b.kap).k===k&&bOffen(m,b)); if(!th.length) th=offenB(m);
   return {fo,th:th.filter(b=>!fo.includes(b))};
 }
 function heuteText(m){ const {fo,th}=heuteTeile(m); return [...fo.map(b=>b.name),...th.slice(0,3).map(b=>b.name)].join(", ")+(th.length>3?" …":""); }
 function mMenue(){
   ort="@mathe"; const m=M(); ruhe("🧮 Mathe",`Im Buch: ${abs(posVon(m)).name}.`); kopf();
-  const off=offenB(m), zu=BEREICHE.filter(b=>!erreichtVon(m,b.kap)), neu=new Set(m.neuFrei||[]), z=off.map(b=>zahlB(b,m));
+  const off=offenB(m), zu=BEREICHE.filter(b=>!bOffen(m,b)), neu=new Set(m.neuFrei||[]), z=off.map(b=>zahlB(b,m));
   const g=z.reduce((a,x)=>a+x[0],0), v=z.reduce((a,x)=>a+x[1],0), fe=offeneFehler(m).length, p=m.weiter?.probe, hw=m.weiter?.heute, k=abs(posVon(m)).k;
   const fl=heuteTeile(m).fo, reihe=[...fl,...off.filter(b=>!fl.includes(b))];
   karten([{i:"⭐",t:"Heute üben",u:"Für heute: "+h(heuteText(m)),st:hw?`weiter: ${hw.nr} von ${hw.liste.length}`:m.hTag===heute()?"heute fertig ✓":"heute noch offen",f:heuteStart},
+    ...(kaAktiv()?[{i:"📝",t:KA.titel,u:`${KA.was}. 20 Aufgaben wie in der Arbeit, ohne Tipps`,st:m.weiter?.[KA.key]?`weiter: ${m.weiter[KA.key].nr} von ${m.weiter[KA.key].liste.length}`:[KA.tag-heute()>0?`noch ${KA.tag-heute()} ${KA.tag-heute()===1?"Tag":"Tage"}`:"heute!",m.gespielt?.[KA.key]?`Bestes: ${m.best[KA.key]} von ${m.bestVon?.[KA.key]||20}`:""].filter(Boolean).join(" · "),f:starteKA}]:[]),
     ...reihe.map(b=>{ const x=zahlB(b,m); return {i:b.icon,t:h(b.name)+(neu.has(b.id)?'<span class="neu">NEU</span>':fl.includes(b)?'<span class="neu start">START</span>':""),u:h(b.was),p:x,st:`${x[0]} von ${x[1]}`,f:()=>mBereich(b.id)}; }),
     ...zu.map(b=>({i:"🔒",t:h(b.name),u:`geht auf mit ${h(abs(b.kap).name)}`,zu:true,st:"noch nicht dran"})),
     ...(k>1?[{i:"📷",t:`Kapitel ${k}: ${KAPITEL[k]}`,u:"Dafür fehlen im Trainer noch die Buchseiten.",zu:true,st:"kommt bald"}]:[]),
@@ -864,6 +1001,10 @@ function starteHeute(){ ort="@mr"; runde({art:"heute",key:"heute",titel:"Heute �
 function starteFehler(bid){ ort=bid?"@mr:"+bid:"@mr"; runde({art:"fehler",key:null,titel:"Meine Fehler"},()=>offeneFehler(M(),bid).slice(0,10).map(x=>({e:x.e,p:x.p}))); }
 function starteProbe(){ ort="@mr"; runde({art:"probe",key:"probe",titel:"Klassenarbeit üben"},()=>{ const m=M(), bs=mischen(offenB(m)), l=[];
   for(let k=0;l.length<20&&k<200;k++){ const b=bs[k%bs.length], oe=offeneEbenen(b,m).filter(e=>!e.ziehen), e=oe.length?R.pick(oe):b.ebenen.find(e=>!e.ziehen); l.push(...plane(e,1,l.map(x=>x.e+JSON.stringify(x.p)))); } return l; }); }
+// Probearbeit fuer die Klassenarbeit: alle Ebenen der Themen, auch noch gesperrte, ohne Zieh-Ebenen
+function starteKA(){ ort="@mr"; runde({art:"probe",key:KA.key,titel:KA.titel},()=>{ const l=[], schon=()=>l.map(x=>x.e+JSON.stringify(x.p));
+  for(const [ids,n] of KA.teile){ const es=ids.flatMap(id=>BEREICHE.find(b=>b.id===id)?.ebenen||[]).filter(e=>!e.ziehen); for(let i=0;i<n&&es.length;i++) l.push(...plane(R.pick(es),1,schon())); }
+  return mischen(l); }); }
 function runde(cfg,plan){
   lauf++; const m=M(), w=cfg.key&&m.weiter?.[cfg.key], ok=!!(w&&w.liste?.length&&w.nr<w.liste.length&&w.liste.every(x=>EB[x.e]));
   X={...cfg,...(ok?JSON.parse(JSON.stringify(w)):{liste:plan(),nr:0,gut:0,schlecht:[],f:0})};
@@ -993,7 +1134,7 @@ function geloest(){
 function bucheRunde(){
   const m=M(), n=X.n;
   if(X.key&&m.weiter?.[X.key]){ m.weiter={...m.weiter}; delete m.weiter[X.key]; }
-  if(X.art==="ebene"||X.art==="probe"){ const id=X.art==="probe"?"probe":X.e.id; X.alt=m.best?.[id]||0;
+  if(X.art==="ebene"||X.art==="probe"){ const id=X.art==="probe"?X.key:X.e.id; X.alt=m.best?.[id]||0;
     m.gespielt={...(m.gespielt||{}),[id]:(m.gespielt?.[id]||0)+1}; m.best={...(m.best||{}),[id]:Math.max(X.alt,X.gut)}; m.bestVon={...(m.bestVon||{}),[id]:n};
     if(X.art==="ebene"&&X.gut/n>=.75){ if(!m.geschafft?.[id]) window.MEDIEN?.ebene("m",X.e,n); m.geschafft={...(m.geschafft||{}),[id]:true}; } }
   if(X.art==="heute") m.hTag=heute();
@@ -1010,7 +1151,7 @@ function abschlussM(){
   $("schilder").hidden=true; sag("","");
   const fe=offeneFehler(m,fb).length, titel=X.art==="heute"?"Mathe für heute geschafft.":a===n?"Alles auf Anhieb richtig!":"Runde geschafft.";
   const kn=X.art==="ebene"?[...(offen?[[`Weiter: ${next.name}`,"haupt",()=>starteEbene(next)]]:[["Noch einmal","haupt",()=>starteEbene(e)]]),...(fe?[[`Nur meine Fehler üben (${fe})`,"neben",()=>starteFehler(fb)]]:[]),...(offen?[["Noch einmal","neben",()=>starteEbene(e)]]:[]),["Zurück","neben",()=>mBereich(b.id)]]
-    :[["Zum Mathe-Menü","haupt",mMenue],...(fe?[[`Nur meine Fehler üben (${fe})`,"neben",()=>starteFehler(null)]]:[]),...(X.art==="probe"?[["Noch eine Klassenarbeit","neben",starteProbe]]:X.art==="heute"?[["Noch eine Runde","neben",starteHeute]]:[])];
+    :[["Zum Mathe-Menü","haupt",mMenue],...(fe?[[`Nur meine Fehler üben (${fe})`,"neben",()=>starteFehler(null)]]:[]),...(X.art==="probe"?[["Noch eine Klassenarbeit","neben",X.key===KA.key?starteKA:starteProbe]]:X.art==="heute"?[["Noch eine Runde","neben",starteHeute]]:[])];
   abschluss(`<h2>${titel} <span class="sterne" aria-label="${st} von 3 Sternen">${"★".repeat(st)}${"☆".repeat(3-st)}</span></h2><p>${text}</p>`,kn);
 }
 
@@ -1041,6 +1182,6 @@ function eltern(n){
 const altRegeln=$("bTabelle").onclick; $("bTabelle").onclick=e=>{ if(ort?.startsWith("@m")) return merkzettel(); altRegeln?.(e); };
 
 return {start:mStart,menue:mMenue,zurueck:mZurueck,karte,eltern,BEREICHE,EB,ABS,START,mach,loesung,lies,fz,zahlwort,roemisch,vonRoemisch,ausSeite,setzen,
-  posVon:()=>posVon(M()),fokusVon:n=>fokusVon(M(),n??KERN.nr),gesperrt:id=>{ const b=BEREICHE.find(x=>x.id===id); return b.ebenen.filter((e,i)=>ezu(b,i,M())).map(e=>e.id); },plane,heuteListe,starteEbene,starteHeute,starteProbe,starteFehler,erklaerung,bereich:mBereich,frageBuch,weiterBis,
+  posVon:()=>posVon(M()),fokusVon:n=>fokusVon(M(),n??KERN.nr),gesperrt:id=>{ const b=BEREICHE.find(x=>x.id===id); return b.ebenen.filter((e,i)=>ezu(b,i,M())).map(e=>e.id); },plane,heuteListe,starteEbene,starteHeute,starteProbe,starteKA,KA,starteFehler,erklaerung,bereich:mBereich,frageBuch,weiterBis,
   get X(){return X;}, get A(){return A;}, pruefeEingabe};
 })();
