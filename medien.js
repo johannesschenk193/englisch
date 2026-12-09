@@ -5,15 +5,17 @@
 //   regeln   {Zeitstempel: Regel}. Jede Aenderung ist eine neue Fassung; ein Tag rechnet mit der Fassung, die an seinem Ende galt.
 //   tag[t]   je Tag (KERN.heute()): w {Wort-Id:1} verschiedene Woerter, nach dem Tag verdichtet zu wn;
 //            z {Geraet:{e,m}} Lernsekunden je Fach; u {Geraet:{Uebung:{n,g,v,a,t,l}}} Runden (ueberlebt die Kappung des Verlaufs);
-//            s {"g:"|"m:"+Ebene: {f,name,n,schwer,t}} zum ersten Mal geschaffte Ebenen
+//            s {"g:"|"m:"+Ebene: {f,name,n,schwer,t}} zum ersten Mal geschaffte Ebenen; x {Geraet: Zahl} Einmaleins auf Anhieb richtig
 //   ein      {Zeitstempel+Geraet: {t,min,storno}} Einloesungen
 // Alles liegt unter Schluesseln, die KERN.misch vereinigt: zwei Geraete verlieren beim Abgleich nichts.
 window.MEDIEN=(()=>{
-const REGEL={an:true,stueck:10,proStueck:5,vokMax:30,lernMin:30,ebene:10,schwer:15,langAb:12,mathe:10,tagMax:60,verfall:20};
+// eins/einsMin/einsMax: Einmaleins, Stoff der 4. Klasse, also viele Aufgaben fuer wenig Zeit (Johannes, 09.12.2026)
+const REGEL={an:true,stueck:10,proStueck:5,vokMax:30,lernMin:30,ebene:10,schwer:15,langAb:12,mathe:10,eins:50,einsMin:5,einsMax:15,tagMax:60,verfall:20};
 const FELDER=[ // Schluessel, Text davor, Einheit danach, kleinster und groesster Wert
   ["stueck","Vokabeln: je","Wörter …",1,100],["proStueck","… gibt es","Minuten",0,60],["vokMax","Vokabeln höchstens","Minuten am Tag",0,240],
   ["lernMin","Vokabelminuten voll ab","Minuten Lernzeit am Tag",0,240],["ebene","Grammatik-Ebene geschafft","Minuten",0,120],
   ["schwer","lange oder schwere Grammatik-Ebene","Minuten",0,120],["langAb","lang heißt ab","Aufgaben",1,100],["mathe","Mathe-Ebene geschafft","Minuten",0,120],
+  ["eins","Einmaleins: je","Aufgaben auf Anhieb richtig …",1,500],["einsMin","… gibt es","Minuten",0,60],["einsMax","Einmaleins höchstens","Minuten am Tag",0,240],
   ["tagMax","Höchstens","Minuten am Tag",0,600],["verfall","Rest verfällt Sonntag um","Uhr (24 = Mitternacht)",0,24]];
 
 // ---------- Zeit ----------
@@ -55,6 +57,7 @@ function tick(d){ if(!KERN.nr) return; const m=M(), t=tagM(m,d), g=gid(); verdic
 function wort(id){ if(!KERN.nr) return; const m=M(), d=KERN.heute(); verdichte(m,d); const t=tagM(m,d); (t.w=t.w||{})[id]=1; }
 function runde(was,gut,anz,art){ if(!KERN.nr||!anz) return; const t=tagM(M(),KERN.heute()), g=gid(); t.u=t.u||{};
   const u=t.u[g]=t.u[g]||{}, e=u[was]||(u[was]={n:0,g:0,v:0,a:art||"",t:Date.now()}); e.n++; e.g+=gut||0; e.v+=anz; e.l=Date.now(); }
+function einmaleins(){ if(!KERN.nr) return; const t=tagM(M(),KERN.heute()), g=gid(); t.x=t.x||{}; t.x[g]=(t.x[g]||0)+1; KERN.speichere("medien",KERN.D.medien); zeige(); }
 // schwer: selbst ins Englische uebersetzen oder einen eigenen Text schreiben. Lang: ab regel.langAb Aufgaben (beim Rechnen).
 const schwerE=(f,e)=>f==="g"&&(e.typ==="schreiben"||/^Übersetzen/.test(e.name||""));
 function ebene(f,e,n){ // f "g" Grammatik, "m" Mathe. Nur beim ersten Mal, auch nach einem Zuruecksetzen nicht noch einmal.
@@ -66,6 +69,7 @@ function ebene(f,e,n){ // f "g" Grammatik, "m" Mathe. Nur beim ersten Mal, auch 
 // ---------- Rechnen ----------
 function woerter(D,m,d){ const t=m.tag[d]||{}, ids=new Set(Object.keys(t.w||{})), hv=D.vok?.heute; if(hv?.tag===d) for(const i of hv.ids||[]) ids.add(i); return Math.max(t.wn||0,ids.size); }
 function fachSek(m,d){ const r={e:0,m:0}, z=m.tag[d]?.z||{}; for(const g in z){ r.e+=z[g].e||0; r.m+=z[g].m||0; } return r; }
+const einsAm=(m,d)=>summe(Object.values(m.tag[d]?.x||{}),v=>+v||0);
 const sek=(D,m,d)=>{ const f=fachSek(m,d); return Math.max(f.e+f.m,D.zeit?.[d]||0); };
 function ebenenAm(m,d){ const s=m.tag[d]?.s||{}; // hat ein anderes Geraet dieselbe Ebene frueher geschafft, zaehlt nur der fruehere Tag
   return Object.entries(s).filter(([k])=>!Object.keys(m.tag).some(x=>+x<d&&m.tag[x].s?.[k])).map(([k,v])=>({k,...v})).sort((a,b)=>a.t-b.t); }
@@ -79,9 +83,10 @@ function rechne(D,d,m=von(D)){
   x.vMin=x.voll?x.vDeckel:Math.floor(x.vDeckel*min/(r.lernMin*ein))*ein;   // ganzzahlig gerechnet, kein Rundungsfehler
   x.gek=x.vDeckel-x.vMin;
   x.eb=ebenenAm(m,d).map(e=>{ const lang=e.f==="g"&&e.n>=r.langAb; return {...e,lang,min:e.f==="m"?r.mathe:e.schwer||lang?r.schwer:r.ebene}; });
-  x.summe=x.vMin+summe(x.eb,e=>e.min); x.erspielt=Math.min(x.summe,r.tagMax); x.abTag=x.summe-x.erspielt;
-  if(x.vor||x.aus) x.erspielt=x.gek=x.abVok=x.abTag=0;
-  x.gekuerzt=x.gek; x.abgeschnitten=x.abVok+x.abTag;
+  x.e1=einsAm(m,d); x.eRoh=Math.floor(x.e1/Math.max(1,r.eins))*r.einsMin; x.eMin=Math.min(x.eRoh,r.einsMax); x.abEins=x.eRoh-x.eMin;
+  x.summe=x.vMin+x.eMin+summe(x.eb,e=>e.min); x.erspielt=Math.min(x.summe,r.tagMax); x.abTag=x.summe-x.erspielt;
+  if(x.vor||x.aus) x.erspielt=x.gek=x.abVok=x.abTag=x.abEins=0;
+  x.gekuerzt=x.gek; x.abgeschnitten=x.abVok+x.abEins+x.abTag;
   return x;
 }
 // Woche Montag bis Sonntag. Einloesungen zaehlen von Verfall zu Verfall (Sonntag, regel.verfall Uhr).
@@ -123,6 +128,7 @@ function male(dlg,meldung){
   if(x.n) z.push(`📚 ${x.n} ${x.n===1?"Wort":"Wörter"} geübt: ${x.vDeckel} Minuten${x.abVok?` (mehr als ${r.vokMax} gibt es für Vokabeln nicht)`:""}`);
   if(r.proStueck&&x.vRoh<r.vokMax){ const f=r.stueck-x.n%r.stueck; z.push(`Noch ${f} ${f===1?"Wort":"Wörter"}, dann gibt es ${r.proStueck} Minuten mehr.`); }
   if(x.gek) z.push(`⏱️ Du hast heute ${x.min} Minuten gelernt. Ab ${r.lernMin} Minuten zählen die Vokabelminuten voll, jetzt zählen ${x.vMin}.`);
+  if(x.e1||r.einsMin){ const f=r.eins-x.e1%Math.max(1,r.eins); z.push(`✖️ Einmaleins: ${x.e1} auf Anhieb richtig, ${x.eMin} Minuten${x.eRoh>=r.einsMax?` (mehr als ${r.einsMax} gibt es dafür nicht)`:`. Noch ${f} richtige, dann gibt es ${r.einsMin} Minuten mehr.`}`); }
   for(const e of x.eb) z.push(`${e.f==="m"?"🧮":"✏️"} ${h(e.name)} geschafft: ${e.min} Minuten`);
   if(x.abTag) z.push(`Mehr als ${r.tagMax} Minuten am Tag gibt es nicht.`);
   const g=w.guthaben;
@@ -150,7 +156,8 @@ function regelText(r,k){
    <li><b>Deckel Vokabeln:</b> Mehr als ${r.vokMax} Minuten gibt es für Vokabeln an einem Tag nicht${r.proStueck?` (erreicht ab ${Math.ceil(r.vokMax/r.proStueck)*r.stueck} Wörtern)`:""}. Der Rest wird abgeschnitten.</li>
    <li><b>Lernzeit:</b> Die Vokabelminuten gibt es nur voll, wenn ${k} an dem Tag mindestens ${r.lernMin} Minuten gelernt hat (alle Fächer zusammen; gezählt wird nur Zeit, in der wirklich geübt wird). Sonst werden sie gekürzt: Vokabelminuten × Lernzeit ÷ ${r.lernMin}, dann auf volle ${Math.max(1,r.proStueck)} Minuten abgerundet. Beispiel: 20 Minuten aus Vokabeln, 18 Minuten gelernt: 20 × 18 ÷ ${r.lernMin} = ${zahl(20*18/Math.max(1,r.lernMin))}, das gibt ${Math.floor(20*18/(Math.max(1,r.lernMin)*Math.max(1,r.proStueck)))*Math.max(1,r.proStueck)} Minuten.</li>
    <li><b>Grammatik:</b> Eine Ebene zum ersten Mal geschafft (drei Viertel auf Anhieb richtig) gibt ${r.ebene} Minuten. Lange Ebenen (ab ${r.langAb} Aufgaben) und schwere (Übersetzen ins Englische, eigener Text) geben ${r.schwer} Minuten. Wiederholen gibt nichts, auch nicht nach dem Zurücksetzen.</li>
-   <li><b>Mathe:</b> Eine Mathe-Ebene zum ersten Mal geschafft gibt ${r.mathe} Minuten.</li>
+   <li><b>Mathe:</b> Eine Mathe-Ebene zum ersten Mal geschafft gibt ${r.mathe} Minuten. Das Einmaleins zählt anders (nächster Punkt).</li>
+   <li><b>Einmaleins:</b> Für je ${r.eins} Einmaleins-Aufgaben, die ${k} an einem Tag auf Anhieb richtig löst, gibt es ${r.einsMin} Minuten, höchstens ${r.einsMax} am Tag (erreicht ab ${r.einsMin?Math.ceil(r.einsMax/r.einsMin)*r.eins:0} richtigen). Falsche und verbesserte Aufgaben zählen nicht. Stoff der 4. Klasse: viele Aufgaben für wenig Zeit.</li>
    <li><b>Tagesdeckel:</b> Höchstens ${r.tagMax} Minuten am Tag. Was darüber liegt, wird abgeschnitten und steht unten in der Statistik.</li>
    <li><b>Woche:</b> Die Minuten sammeln sich über die Tage. Sonntag um ${stunde(r.verfall)} verfällt, was übrig ist. Was am Sonntag danach noch erspielt wird, verfällt mit.</li>
    <li><b>Einlösen:</b> ${k} tippt oben rechts auf die Minuten und trägt selbst ein, wie viele Minuten genommen werden, höchstens das Guthaben. Eine Einlösung könnt ihr hier am Tag zurücknehmen.</li>
@@ -166,8 +173,9 @@ function warum(x,k){
     if(x.vDeckel) l.push(x.voll?`Lernzeit ${x.min} min, mindestens ${r.lernMin} → Vokabelminuten voll: <b>${x.vMin} min</b>.`
       :`Lernzeit nur ${x.min} von ${r.lernMin} min → ${x.vDeckel} × ${x.min} ÷ ${r.lernMin} = ${zahl(x.vDeckel*x.min/r.lernMin)}, auf volle ${Math.max(1,r.proStueck)} abgerundet: <b>${x.vMin} min</b>. <b>${x.gek} min gekürzt</b>, weil ${k} weniger als ${r.lernMin} Minuten gelernt hat.`);
   }
+  if(x.e1) l.push(`Einmaleins: ${x.e1} auf Anhieb richtig, das sind ${Math.floor(x.e1/Math.max(1,r.eins))} × ${r.eins} → <b>${x.eRoh} min</b>${x.abEins?`, höchstens ${r.einsMax} → <b>${x.abEins} min abgeschnitten</b>`:""}.`);
   for(const e of x.eb) l.push(`${e.f==="m"?"Mathe":"Grammatik"} „${h(e.name)}“ zum ersten Mal geschafft${e.f==="g"&&(e.n||e.schwer)?` (${e.n?`${e.n} Aufgaben`:"eigener Text"}${e.schwer?", zählt als schwer":e.lang?", zählt als lang":""})`:""} → <b>${e.min} min</b>.`);
-  if(!x.n&&!x.eb.length) l.push("Keine Vokabeln und keine neu geschaffte Ebene.");
+  if(!x.n&&!x.e1&&!x.eb.length) l.push("Keine Vokabeln, kein Einmaleins und keine neu geschaffte Ebene.");
   l.push(`Zusammen ${x.summe} min.${x.abTag?` Tagesdeckel ${r.tagMax} min → <b>${x.abTag} min abgeschnitten</b>.`:""}`);
   l.push(`Erspielt: <b>${x.erspielt} min</b>${x.laeuft?" (der Tag läuft noch)":""}.`);
   return `<ol>${l.map(s=>`<li>${s}</li>`).join("")}</ol>`;
@@ -181,7 +189,7 @@ function runden(m,d,vl){ // je Uebung zusammengefasst: alle Geraete, vor dem Sta
 function tagHtml(m,x,vl,k){
   const f=fachSek(m,x.d), rl=runden(m,x.d,vl), ein=Object.entries(m.ein).map(([kk,v])=>({k:kk,...v})).filter(e=>tagVon(e.t)===x.d).sort((a,b)=>a.t-b.t);
   return `<details class="mtag" data-id="t${x.d}"><summary><b>${tagText(x.d)}</b><span>${x.min} min gelernt</span><span class="mplus">${x.vor?"":x.aus?"aus":`+${x.erspielt} min`}</span></summary><div class="mtin">
-    <p>Gelernt: <b>${x.min} Minuten</b>${f.e+f.m?` (Englisch ${Math.round(f.e/60)}, Mathe ${Math.round(f.m/60)})`:""}.${x.laeuft?" Der Tag läuft noch.":""} Vokabeln: <b>${x.n}</b> verschiedene Wörter.</p>
+    <p>Gelernt: <b>${x.min} Minuten</b>${f.e+f.m?` (Englisch ${Math.round(f.e/60)}, Mathe ${Math.round(f.m/60)})`:""}.${x.laeuft?" Der Tag läuft noch.":""} Vokabeln: <b>${x.n}</b> verschiedene Wörter.${x.e1?` Einmaleins: <b>${x.e1}</b> auf Anhieb richtig.`:""}</p>
     ${rl.length?`<table class="mrunden"><thead><tr><th>Übung</th><th>Runden</th><th>richtig</th></tr></thead><tbody>${rl.map(a=>`<tr><td>${h(a.w)}</td><td>${a.n}</td><td>${a.g} von ${a.v}</td></tr>`).join("")}</tbody></table>`:"<p><small>Keine Runde zu Ende gespielt.</small></p>"}
     ${x.eb.length?`<p>Zum ersten Mal geschafft: ${x.eb.map(e=>`${e.f==="m"?"🧮":"✏️"} ${h(e.name)}`).join(", ")}</p>`:""}
     ${ein.map(e=>`<p class="mein">${e.storno?"<s>":""}Eingelöst um ${uhrzeit(e.t)}: ${e.min} min${e.storno?"</s> zurückgenommen":` <button type="button" class="neben mstorno" data-k="${h(e.k)}">Zurücknehmen</button>`}</p>`).join("")}
@@ -221,6 +229,6 @@ function eltern(n){ return {html:`<section id="medien-e">${inhalt(n)}</section>`
 document.getElementById("bMedien").onclick=oeffne;
 setInterval(zeige,2000); zeige();
 
-return {REGEL,FELDER,rechne,woche,konto,regel,aktuell,montag,heute,tagVon,um,einloesen,oeffne,zeige,eltern,tick,wort,runde,ebene,von,
+return {REGEL,FELDER,rechne,woche,konto,regel,aktuell,montag,heute,tagVon,um,einloesen,oeffne,zeige,eltern,tick,wort,runde,ebene,einmaleins,von,
   setzUhr:t=>{ uhr=t==null?()=>Date.now():()=>t; }};
 })();

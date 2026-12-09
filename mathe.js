@@ -399,8 +399,43 @@ Object.assign(ZIEHEN,{
       tiles:zahlKarten([x.t1,x.t2,x.s],[x.t1/10,x.t1/10+x.t2,x.s+x.t2]),bleibt:false,hilfe:`Beim schriftlichen Rechnen steht die Zeile für ${fz(a)} · ${x.z/10} eine Stelle weiter links. Das ist dasselbe wie ${fz(a)} · ${x.z}.`,weg:x.weg}; })
 });
 
+// ---------- Einmaleins (Johannes, 09.12.2026: "Da muss er aber viele machen, damit er Zeit bekommt. Das ist ja Stoff der 4. Klasse") ----------
+// Schnell hintereinander, Hilfe ueber die Nachbaraufgabe. Medienzeit nicht je Ebene, sondern je richtige Aufgabe (medien.js, eins).
+function trick(a,b){ const p=a*b;
+  return ({1:`${a} · 1 = ${a}.`,2:`Verdoppeln: ${a} + ${a} = ${p}.`,5:`Die Hälfte von ${a} · 10 = ${a*10}: ${p}.`,10:`Eine 0 anhängen: ${p}.`,
+    3:`${a} · 2 + ${a} = ${a*2} + ${a} = ${p}.`,4:`Verdoppel ${a} · 2 = ${a*2}: ${p}.`,6:`${a} · 5 + ${a} = ${a*5} + ${a} = ${p}.`,
+    7:`${a} · 5 + ${a} · 2 = ${a*5} + ${a*2} = ${p}.`,8:`${a} · 10 − ${a} · 2 = ${a*10} − ${a*2} = ${p}.`,9:`${a} · 10 − ${a} = ${a*10} − ${a} = ${p}.`})[b]; }
+// Hilfe nach der leichteren Reihe: 7 · 9 ueber 7 · 10 − 7, 3 · 8 ueber 8 · 3
+const hilfe1=(a,b)=>{ const r=[10,5,2,1,9,4,3,6,8,7]; return r.indexOf(b)<=r.indexOf(a)?trick(a,b):trick(b,a); };
+const malTipp=(a,b)=>(i,v)=>v===a+b?"Mal, nicht plus.":v===a*(b+1)||v===a*(b-1)?`Knapp daneben, du bist eine Reihe verrutscht. ${hilfe1(a,b)}`:v===b*(a+1)||v===b*(a-1)?`Knapp daneben. ${hilfe1(a,b)}`:hilfe1(a,b);
+const reihe=(rs)=>()=>{ const b=R.pick(rs), a=R.int(1,10); return R.ja()?{a,b}:{a:b,b:a}; };
+const malE=(id,name,was,rs)=>E(id,name,was,reihe(rs),({a,b})=>({f:`${a} · ${b} = {0}`,a:[a*b],schnell:true,hilfe:hilfe1(a,b),tipp:malTipp(a,b)}),20);
+// art 0 mal, 1 geteilt, 2 Luecke
+const ein1=(p,ganz)=>{ const {a,b,art}=p, c=a*b;
+  if(art===1) return {f:`${c} : ${b} = {0}`,a:[a],schnell:true,hilfe:`Welche Zahl mal ${b} gibt ${c}? ${hilfe1(a,b)}`,tipp:(i,v)=>v===c-b?"Geteilt, nicht minus.":v*b!==c?`Prüf: ${v} · ${b} = ${v*b}, nicht ${c}.`:null};
+  if(art===2) return {f:`${b} · {0} = ${c}`,a:[a],schnell:true,hilfe:`Rechne ${c} : ${b}. ${hilfe1(a,b)}`,tipp:(i,v)=>v===c-b?"Gesucht ist die Zahl, mit der du malnimmst.":`Prüf: ${b} · ${v} = ${b*v}, nicht ${c}.`};
+  return {f:`${a} · ${b} = {0}`,a:[c],schnell:true,hilfe:hilfe1(a,b),tipp:malTipp(a,b)}; };
+const mixZieh=(arten,ab)=>()=>({a:R.int(ab,10),b:R.int(ab,10),art:R.pick(arten)});
+
 // ---------- Erklaerseiten und Aufgaben, Reihenfolge wie im Buch ----------
 const BEREICHE=[
+{id:"m_1x1",kap:"1.0",frei:true,icon:"⚡",name:"Einmaleins",was:"mal und geteilt, schnell hintereinander",
+ erkl:{s:"Klasse 4",wozu:"Das Einmaleins brauchst du bei jeder schriftlichen Rechnung. Je schneller es sitzt, desto weniger Fehler machst du. Für viele richtige Aufgaben gibt es Medienzeit.",
+  teile:[["Kernaufgaben",["Mal 1, mal 2, mal 5 und mal 10 sind die Kernaufgaben. Die kannst du schnell.","Mal 2 heißt verdoppeln. Mal 10: eine 0 anhängen. Mal 5: die Hälfte von mal 10."]],
+   ["Die anderen Reihen über die Kernaufgaben",["Mal 3 = mal 2 und noch einmal: 7 · 3 = 14 + 7 = 21.","Mal 4 = zweimal verdoppeln: 6 · 4 = 12 + 12 = 24.","Mal 6 = mal 5 und noch einmal: 8 · 6 = 40 + 8 = 48.","Mal 9 = mal 10 und einmal weg: 7 · 9 = 70 − 7 = 63.","Mal 8 = mal 10 und zweimal weg: 7 · 8 = 70 − 14 = 56."]],
+   ["Tauschen und umkehren",["3 · 8 ist dasselbe wie 8 · 3. Nimm die leichtere Reihe.","Geteilt ist die Umkehrung: 56 : 8 = 7, weil 7 · 8 = 56."]],
+   ["Medienzeit",["Es zählt jede Aufgabe, die du auf Anhieb richtig hast. Für viele richtige gibt es ein paar Minuten. Wie viele noch fehlen, siehst du, wenn du oben auf 🎮 tippst."]]],
+  tab:TAB(["Reihe","Trick"],[["· 2","verdoppeln"],["· 4","zweimal verdoppeln"],["· 5","Hälfte von · 10"],["· 9","· 10 und einmal weg"]]),
+  bsp:[["7 · 8","7 · 10 − 7 · 2 = 70 − 14 = 56"],["6 · 7","6 · 5 + 6 · 2 = 30 + 12 = 42"],["63 : 9","Welche Zahl mal 9 gibt 63? 7, denn 7 · 9 = 63."]],
+  achtung:["7 · 8 = 56, nicht 54. Merksatz: 5, 6, 7, 8: 56 = 7 · 8.","6 · 8 = 48 und 6 · 9 = 54 nicht verwechseln."],maus:"Erst die leichtere Reihe suchen, dann rechnen."},
+ ebenen:[
+  malE("x_kern","Kernaufgaben","mal 1, 2, 5 und 10",[1,2,5,10]),
+  malE("x_34","Mal 3 und mal 4","über mal 2",[3,4]),
+  malE("x_69","Mal 6 und mal 9","über mal 5 und mal 10",[6,9]),
+  malE("x_78","Mal 7 und mal 8","die schweren",[7,8]),
+  E("x_durch","Geteilt","56 : 8 = ?",mixZieh([1],1),p=>ein1(p),20),
+  E("x_luecke","Lücken","8 · ▢ = 56",mixZieh([2],2),p=>ein1(p),20),
+  E("x_blitz","Blitzrunde","30 gemischt: mal, geteilt, Lücken",mixZieh([0,0,1,2],2),p=>ein1(p),30)]},
 {id:"m_fund",kap:"1.0",icon:"🧱",name:"Dein Fundament",was:"Stellenwerttafel, Wert einer Ziffer, vergleichen",
  erkl:{s:"6–7",wozu:"Hier wiederholst du, was du aus der Grundschule kennst: Zahlen in der Stellenwerttafel, den Wert einer Ziffer und Zahlen vergleichen.",
   teile:[["Die Stellenwerttafel",["T = Tausender, H = Hunderter, Z = Zehner, E = Einer.","Jede Ziffer zählt so viel wie ihre Spalte: 3 Zehner sind 30.","Ist eine Spalte leer, schreibst du dort eine 0: 4 T 5 H 0 Z 2 E = 4502."]],
@@ -999,7 +1034,7 @@ function heuteListe(){
 function heuteStart(){ const m=M(), {fo,th}=heuteTeile(m), b=[...fo,...th].find(b=>erklFaellig(b,m)); if(b){ gezeigt.add(b.id); return erklaerung(b,true,starteHeute); } starteHeute(); }
 function starteHeute(){ ort="@mr"; runde({art:"heute",key:"heute",titel:"Heute üben"},heuteListe); }
 function starteFehler(bid){ ort=bid?"@mr:"+bid:"@mr"; runde({art:"fehler",key:null,titel:"Meine Fehler"},()=>offeneFehler(M(),bid).slice(0,10).map(x=>({e:x.e,p:x.p}))); }
-function starteProbe(){ ort="@mr"; runde({art:"probe",key:"probe",titel:"Klassenarbeit üben"},()=>{ const m=M(), bs=mischen(offenB(m)), l=[];
+function starteProbe(){ ort="@mr"; runde({art:"probe",key:"probe",titel:"Klassenarbeit üben"},()=>{ const m=M(), bs=mischen(offenB(m).filter(b=>b.id!=="m_1x1")), l=[];
   for(let k=0;l.length<20&&k<200;k++){ const b=bs[k%bs.length], oe=offeneEbenen(b,m).filter(e=>!e.ziehen), e=oe.length?R.pick(oe):b.ebenen.find(e=>!e.ziehen); l.push(...plane(e,1,l.map(x=>x.e+JSON.stringify(x.p)))); } return l; }); }
 // Probearbeit fuer die Klassenarbeit: alle Ebenen der Themen, auch noch gesperrte, ohne Zieh-Ebenen
 function starteKA(){ ort="@mr"; runde({art:"probe",key:KA.key,titel:KA.titel},()=>{ const l=[], schon=()=>l.map(x=>x.e+JSON.stringify(x.p));
@@ -1127,16 +1162,17 @@ function geloest(){
   $("punkte").textContent=`Auf Anhieb: ${X.gut}`;
   sag(`Richtig! ${loesung(A.it)}`,"gut");
   A.el.querySelectorAll("input").forEach(i=>i.readOnly=true);
-  const wg=A.it.weg; if(wg) zeigeWeg(h(wg));
+  if(sauber&&A.it.e?.b?.id==="m_1x1") window.MEDIEN?.einmaleins?.();
+  const wg=A.it.schnell?null:A.it.weg; if(wg) zeigeWeg(h(wg));
   zeigeWeiter();
-  if(sauber){ const mein=lauf; setTimeout(()=>{ if(lauf===mein) weiter(); },wg?2600:1500); }
+  if(sauber){ const mein=lauf; setTimeout(()=>{ if(lauf===mein) weiter(); },A.it.schnell?600:wg?2600:1500); }
 }
 function bucheRunde(){
   const m=M(), n=X.n;
   if(X.key&&m.weiter?.[X.key]){ m.weiter={...m.weiter}; delete m.weiter[X.key]; }
   if(X.art==="ebene"||X.art==="probe"){ const id=X.art==="probe"?X.key:X.e.id; X.alt=m.best?.[id]||0;
     m.gespielt={...(m.gespielt||{}),[id]:(m.gespielt?.[id]||0)+1}; m.best={...(m.best||{}),[id]:Math.max(X.alt,X.gut)}; m.bestVon={...(m.bestVon||{}),[id]:n};
-    if(X.art==="ebene"&&X.gut/n>=.75){ if(!m.geschafft?.[id]) window.MEDIEN?.ebene("m",X.e,n); m.geschafft={...(m.geschafft||{}),[id]:true}; } }
+    if(X.art==="ebene"&&X.gut/n>=.75){ if(!m.geschafft?.[id]&&X.e.b.id!=="m_1x1") window.MEDIEN?.ebene("m",X.e,n); m.geschafft={...(m.geschafft||{}),[id]:true}; } }
   if(X.art==="heute") m.hTag=heute();
   halte(); KERN.log("Mathe: "+(X.e?`${X.e.b.name}: ${X.e.name}`:X.titel),X.gut,n,"mathe");
 }
