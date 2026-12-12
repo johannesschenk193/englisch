@@ -253,11 +253,11 @@ const ZIEHEN={
   ({z})=>({typ:"ziehen",satz:true,frage:"Zieh &lt;, = oder &gt; in die Lücken. Achtung, es ist gemischt!",zeilen:z.map(x=>zz(x.l,x.r,rel(x.lw,x.rw),VTIPP)),tiles:["<","=",">"],bleibt:true,t:VTIPP,weg:z.map(x=>x.w).join(" ")})),
  d_tabelle:Z("d_tabelle","Strichliste in die Tabelle","Striche zählen und zuordnen",()=>{ const t=R.int(0,3), k=DTHEMA[t][1], s=new Set(); while(s.size<k.length) s.add(R.int(3,16)); return {t,w:[...s]}; },
   ({t,w})=>{ const [titel,k]=DTHEMA[t], fa=w.map(n=>Math.floor(n/5)*4+n%5).find(x=>!w.includes(x));
-    return {typ:"ziehen",frage:`Umfrage: ${titel}. Zieh zu jeder Strichliste die passende Zahl.`,zeilen:k.map((x,i)=>({vorHtml:`${h(x)} ${striche(w[i]).replace('class="mbild"','class="mstrich"').replace(/ style="[^"]*"/,"")}`,vor:x,nach:"",a:String(w[i]),t:"Ein Bündel sind 5 Striche."})),
+    return {typ:"ziehen",frage:`Umfrage: ${titel}. Schreib zu jeder Strichliste die Zahl.`,zeilen:k.map((x,i)=>({vorHtml:`${h(x)} ${striche(w[i]).replace('class="mbild"','class="mstrich"').replace(/ style="[^"]*"/,"")}`,vor:x,nach:"",a:String(w[i]),t:"Ein Bündel sind 5 Striche."})),
       tiles:[...w.map(String),...(fa?[String(fa)]:[])],bleibt:false,hilfe:"Zähl in Fünferschritten: jedes Bündel 5, dann die einzelnen Striche dazu.",weg:k.map((x,i)=>`${x}: ${w[i]}`).join(", ")}; }),
- g_paare:Z("g_paare","Paare finden","Wort und Ziffern zuordnen",()=>({d:R.int(2,9),r:nAus(6,4)}),
+ g_paare:Z("g_paare","Wort in Ziffern","Zahlwort mit Ziffern schreiben",()=>({d:R.int(2,9),r:nAus(6,4)}),
   ({d,r})=>{ const V=[(100*d+d)*1e6,d*1e7+d*1e4,d*1e9+d*1e7,d*1e6+d*1e4,d*1e10+d*1e6,d*1e5+d], z=r.map(i=>V[i]);
-    return {typ:"ziehen",satz:true,frage:"Welche Zahl ist gemeint? Zieh sie zum passenden Wort.",zeilen:z.map(n=>zz(paeckchenText(n)+" =","",fz(n))),tiles:z.map(fz),bleibt:false,t:"Zähl die Päckchen: Milliarden, Millionen, Tausend, Einer.",weg:z.map(n=>`${paeckchenText(n)} = ${fz(n)}`).join(" · ")}; }),
+    return {typ:"ziehen",satz:true,frage:"Welche Zahl ist gemeint? Schreib sie mit Ziffern.",zeilen:z.map(n=>zz(paeckchenText(n)+" =","",fz(n))),tiles:z.map(fz),bleibt:false,t:"Zähl die Päckchen: Milliarden, Millionen, Tausend, Einer.",weg:z.map(n=>`${paeckchenText(n)} = ${fz(n)}`).join(" · ")}; }),
  r_zeichen:Z("r_zeichen","Die Zeichen","I, V, X … zuordnen",()=>({k:R.int(0,1),r:nAus(7,5)}),
   ({k,r})=>{ const z=r.slice(0,4).map(i=>ZR[i]), x=ZR[r[4]];
     return {typ:"ziehen",frage:k?"Welches Zeichen gehört zur Zahl?":"Wie viel ist das Zeichen wert?",zeilen:z.map(([c,w])=>k?zz(fz(w)+" =","",c):zz(c+" =","",fz(w))),tiles:[...z,x].map(([c,w])=>k?c:fz(w)),bleibt:false,t:"I 1, V 5, X 10, L 50, C 100, D 500, M 1000.",weg:z.map(([c,w])=>`${c} = ${fz(w)}`).join(", ")}; }),
@@ -273,20 +273,20 @@ const ZIEHEN={
  sc_einheit:Z("sc_einheit","Welche Einheit passt?","mm, cm, m, km … in die Lücke ziehen",()=>{ const fam=R.pick([["mm","cm","m","km"],["mg","g","kg","t"],["s","min","h","d"]]); return {r:mischen(SEINHEIT.map((x,k)=>k).filter(k=>fam.includes(SEINHEIT[k].a))).slice(0,3)}; },
   ({r,i})=>{ const L=(r||[i]).map(k=>SEINHEIT[k]);
     return {typ:"ziehen",satz:true,frage:"Welche Einheit passt? Zieh sie in die Lücke.",zeilen:L.map(x=>{ const [v,n]=x.f.split("___"); return zz(v.trim(),n.trim(),x.a,"Vergleiche mit etwas, das du kennst."); }),tiles:L[0].o,bleibt:true,weg:L.map(x=>x.weg).join(" ")}; }),
- l_treppe:Z("l_treppe","Die Einheitentreppe","1 m = 10 dm zuordnen",()=>{ const k=R.int(0,1); return {k,r:nAus(k?ZL_EINH.length:ZL_ZAHL.length,4)}; },
+ l_treppe:Z("l_treppe","Die Einheitentreppe","1 m = 10 dm",()=>{ const k=R.int(0,1); return {k,r:nAus(k?ZL_EINH.length:ZL_ZAHL.length,4)}; },
   ({k,r})=>{ const T=k?ZL_EINH:ZL_ZAHL; return {typ:"ziehen",frage:k?"Welche Einheit gehört in die Lücke?":"Welche Umrechnungszahl gehört in die Lücke?",zeilen:r.map(i=>zz(...T[i])),tiles:k?["km","m","dm","cm","mm"]:["10","100","1000"],bleibt:true,hilfe:TREPPE,t:"Denk an die Treppe: km, m, dm, cm, mm.",weg:r.map(i=>weg3(T[i])).join(", ")}; }),
- w_treppe:Z("w_treppe","Gewichte zuordnen","1 kg = 1000 g",()=>({r:nAus(ZG.length,4)}),
+ w_treppe:Z("w_treppe","Gewichte umrechnen","1 kg = 1000 g",()=>({r:nAus(ZG.length,4)}),
   ({r})=>({typ:"ziehen",frage:"Was gehört in die Lücke?",zeilen:r.map(i=>zz(...ZG[i])),tiles:["100","1000","t","kg","g","mg"],bleibt:true,hilfe:"t → kg → g → mg: jede Stufe ist 1000.",t:"Bei Gewichten ist es immer die 1000.",weg:r.map(i=>weg3(ZG[i])).join(", ")})),
- z_treppe:Z("z_treppe","Zeiten zuordnen","1 h = 60 min",()=>({r:nAus(ZZ.length,4)}),
+ z_treppe:Z("z_treppe","Zeiten umrechnen","1 h = 60 min",()=>({r:nAus(ZZ.length,4)}),
   ({r})=>({typ:"ziehen",frage:"Welche Zahl gehört in die Lücke?",zeilen:r.map(i=>zz(...ZZ[i])),tiles:["7","12","15","24","30","60","100"],bleibt:true,hilfe:"1 d = 24 h, 1 h = 60 min, 1 min = 60 s, 1 Woche = 7 Tage, 1 Jahr = 12 Monate.",t:"Eine Stunde hat 60 Minuten, nicht 100.",weg:r.map(i=>weg3(ZZ[i])).join(", ")})),
- ge_paare:Z("ge_paare","Euro und Cent zuordnen","Paare finden",()=>({z:mischen([[R.int(1,40),R.int(1,9)],[R.int(1,9),R.int(10,99)],[0,R.pick([25,50,75,90])],[R.int(2,60),0]])}),
+ ge_paare:Z("ge_paare","Euro in Cent","2,05 € = 205 ct",()=>({z:mischen([[R.int(1,40),R.int(1,9)],[R.int(1,9),R.int(10,99)],[0,R.pick([25,50,75,90])],[R.int(2,60),0]])}),
   ({z})=>{ const w=z.map(([e,c])=>e*100+c), kl=z.find(([e,c])=>e&&c&&c<10), d=kl?Number(`${kl[0]}${kl[1]}`):null;
     return {typ:"ziehen",frage:"Wie viele Cent sind das?",zeilen:z.map(([e,c])=>zz(`${geld(e+c/100)} € =`,"ct",fz(e*100+c),"1 € = 100 ct. Nach dem Komma stehen zwei Stellen für die Cent.")),tiles:[...w,...(d&&!w.includes(d)?[d]:[])].map(fz),bleibt:false,
       weg:z.map(([e,c])=>`${geld(e+c/100)} € = ${fz(e*100+c)} ct`).join(", ")}; }),
  k_puzzle:Z("k_puzzle","Komma-Puzzle","6,7 km = 6 km 700 m",()=>{ const z=[]; while(z.length<3){ const i=R.int(0,KPAARE.length-1), [g,k,U]=KPAARE[i], q=kommaZahl(U[g]/U[k]); if(q>=1&&!z.some(x=>x[0]===i)) z.push([i,q]); } return {z}; },
   ({z})=>{ const r=z.map(([i,q])=>{ const [g,k,U]=KPAARE[i], F=U[g]/U[k], ganz=Math.floor(q); return {g,k,q,F,ganz,rest:rund((q-ganz)*F),hinten:Number(String(q).split(".")[1])}; });
     const t=new Set(r.map(x=>fz(x.rest))); r.forEach(x=>{ if(t.size<6&&x.hinten!==x.rest) t.add(fz(x.hinten)); if(t.size<6&&x.rest*10<x.F) t.add(fz(x.rest*10)); });
-    return {typ:"ziehen",frage:"Zerleg die Größen. Zieh die passende Zahl in die Lücke.",zeilen:r.map(x=>zz(`${fz(x.q)} ${x.g} = ${x.ganz} ${x.g}`,x.k,fz(x.rest),`Bei ${x.g} gehören ${KOMMA_AN(x.F)} Stellen hinter dem Komma zu den ${x.k}.`)),
+    return {typ:"ziehen",frage:"Zerleg die Größen. Schreib die passende Zahl in die Lücke.",zeilen:r.map(x=>zz(`${fz(x.q)} ${x.g} = ${x.ganz} ${x.g}`,x.k,fz(x.rest),`Bei ${x.g} gehören ${KOMMA_AN(x.F)} Stellen hinter dem Komma zu den ${x.k}.`)),
       tiles:[...t].sort((a,b)=>lies(a)-lies(b)),bleibt:true,hilfe:"Fehlende Stellen hinter dem Komma füllst du mit 0: 6,7 km = 6,700 km = 6 km 700 m.",weg:r.map(x=>`${fz(x.q)} ${x.g} = ${x.ganz} ${x.g} ${fz(x.rest)} ${x.k}`).join(", ")}; }),
  ma_tabelle:Z("ma_tabelle","Maßstab-Tabelle","1 cm auf dem Plan sind …",()=>({r:nAus(ZM.length,4),x:R.int(0,4)}),
   ({r,x})=>{ const z=r.map(i=>ZM[i]), d=["5 cm","10 cm","50 m","500 m","10 km"].filter(t=>!z.some(([m,l])=>l===t))[x%3];
@@ -323,11 +323,11 @@ Object.assign(ZIEHEN,{
       weg:`Länge in Wirklichkeit: ${fz(r)} m = ${fz(r*100)} cm. Länge im Bild: ${fz(r*100)} cm : ${fz(m)} = ${b} cm`}; }),
  // Rechnen mit Komma: die mittlere Zahl einsetzen wie auf dem Zettel (2,5 · [10] = 25, 3 : [100] = 0,03), mal und geteilt gemischt
  rk_zieh:Z("rk_zieh","Welche Zahl fehlt?","2,5 · ▢ = 25 mit 10, 100, 1000",()=>({z:[0,1,2,3].map(()=>kommaAufgabe(4))}),
-  ({z})=>({typ:"ziehen",frage:"Welche Zahl fehlt? Zieh 10, 100, 1000 oder 10 000 in die Lücke. Achtung: mal und geteilt sind gemischt!",
+  ({z})=>({typ:"ziehen",frage:"Welche Zahl fehlt? Schreib 10, 100, 1000 oder 10 000 in die Lücke. Achtung: mal und geteilt sind gemischt!",
     zeilen:z.map(p=>zz(`${fz(p.x)} ${p.mal?"·":":"}`,`= ${fz(kErg(p))}`,fz(p.F),"Zähl, um wie viele Stellen das Komma gerückt ist. So viele Nullen hat die Zahl.")),
     tiles:[10,100,1000,10000].map(fz),bleibt:true,hilfe:KREGEL,weg:z.map(kommaWeg).join(" ")})),
  rk_zeichen:Z("rk_zeichen","Mal oder geteilt?","0,03 ▢ ▢ = 3: Zeichen und Zahl",()=>({z:[0,1,2].map(()=>kommaAufgabe(4))}),
-  ({z})=>({typ:"ziehen",frage:"Mal oder geteilt? Zieh das Rechenzeichen und die Zahl in die Lücken.",
+  ({z})=>({typ:"ziehen",frage:"Mal oder geteilt? Zieh das Rechenzeichen in die Lücke und schreib die Zahl dazu.",
     zeilen:z.map(p=>({s:`${fz(p.x)} {0} {1} = ${fz(kErg(p))}`,as:[p.mal?"·":":",fz(p.F)],t:"Wird die Zahl größer, rechnest du mal. Wird sie kleiner, geteilt. Dann die Stellen zählen."})),
     tiles:["·",":",...[10,100,1000,10000].map(fz)],bleibt:true,hilfe:KREGEL,weg:z.map(kommaWeg).join(" ")})),
  rk_zerlegen:Z("rk_zerlegen","Zerlegen","40 · 2,8 = 40 · 2 + 40 · 0,8 wie auf dem Zettel",zerlZieh,
@@ -902,6 +902,10 @@ const zahlB=(b,m)=>[b.ebenen.filter(e=>m.geschafft?.[e.id]).length,b.ebenen.leng
 const offenB=m=>BEREICHE.filter(b=>bOffen(m,b));
 const fKey=x=>x.e+"|"+JSON.stringify(x.p);
 const offeneFehler=(m,bid)=>Object.values(m.fehler||{}).filter(x=>x.rest>0&&EB[x.e]&&(!bid||EB[x.e].b.id===bid)&&bOffen(m,EB[x.e].b)).sort((a,b)=>b.t-a.t);
+// Johannes, 12.12.2026: "dass man bei den Aufgaben tippen muss und nicht die Auswahl hat". In Zieh-Aufgaben wird jede
+// Luecke, deren Antwort eine Zahl ist, ein Tippfeld - mit Karten liesse sich das Ergebnis aussortieren statt rechnen.
+// Karten bleiben fuer Zeichen, Woerter und Einheiten (<, =, >; aufrunden; cm, kg; I, V, X; mal oder geteilt; "250 m").
+const tippbar=a=>/^-?\d[\d\s]*(,\d+)?$/.test(String(a));
 const gewicht=it=>it.typ==="ziehen"?it.zeilen.reduce((n,z)=>n+z.as.length,0):1;
 function mach(x){ const e=EB[x.e], it={typ:"eingabe",art:"zahl",...e.mach(x.p)}; it.e=e;
   // Zieh-Zeilen vereinheitlichen: s = HTML mit {0}, {1} ... fuer die Luecken, as = Antworten in dieser Reihenfolge
@@ -1053,7 +1057,8 @@ function frage(fort){
   const en=X.liste[X.nr], it=mach(en); A={it,en,f:X.f||0,fertig:false};
   $("runde").textContent=`${X.titel} · Aufgabe ${X.nr+1} von ${X.liste.length}`; $("punkte").textContent=`Auf Anhieb: ${X.gut}`;
   baueKarte(it);
-  sag(fort?"Hier hast du aufgehört. Mach weiter.":it.typ==="ziehen"?"Zieh die Karten unten in die Lücken. Oder tipp erst eine Karte, dann die Lücke.":it.typ==="wahl"?"Tipp auf die richtige Antwort.":it.typ==="ordnen"?"Tipp der Reihe nach an, das Kleinste zuerst.":"Schreib das Ergebnis hinein. Dann Prüfen oder Enter.","");
+  const zt=it.typ==="ziehen"?[A.gaps.some(g=>g.tipp),A.gaps.some(g=>!g.tipp)]:null;
+  sag(fort?"Hier hast du aufgehört. Mach weiter.":zt?(zt[0]&&zt[1]?"Schreib die Zahlen in die Kästchen. Die Zeichen ziehst du von unten in die Lücken.":zt[0]?"Schreib die Zahlen in die Kästchen. Dann Prüfen oder Enter.":"Zieh die Karten unten in die Lücken. Oder tipp erst eine Karte, dann die Lücke."):it.typ==="wahl"?"Tipp auf die richtige Antwort.":it.typ==="ordnen"?"Tipp der Reihe nach an, das Kleinste zuerst.":"Schreib das Ergebnis hinein. Dann Prüfen oder Enter.","");
 }
 function feld(it,k){ const t=it.art==="text"; return `<input type="text" inputmode="${t?"text":"decimal"}" autocomplete="off" autocapitalize="${t?"characters":"off"}" autocorrect="off" spellcheck="false" enterkeyhint="done" style="width:${Math.max(2.3,String(t?it.a[k]:fz(it.a[k])).length*.68+1.3).toFixed(2)}em" data-k="${k}" aria-label="Lösung ${k+1}">`; }
 function baueKarte(it){
@@ -1061,20 +1066,24 @@ function baueKarte(it){
   let x=(it.bild||"")+(it.frage?`<p class="mfrage">${it.frage}</p>`:"");
   if(it.typ==="wahl") x+=(it.f?`<p class="satzgross">${h(it.f).replace("___",'<span class="platz mluecke"></span>')}</p>`:"")+`<div class="mwahl">${it.o.map((o,i)=>`<button type="button" data-i="${i}">${h(o)}</button>`).join("")}</div>`;
   else if(it.typ==="ordnen"){ A.ord=mischen(it.o); A.k=0; x+=`<p class="mreihe" aria-live="polite"></p><div class="mwahl">${A.ord.map((o,i)=>`<button type="button" data-i="${i}">${h(o.t)}</button>`).join("")}</div>`; }
-  else if(it.typ==="ziehen"){ A.gaps=it.zeilen.flatMap((z,r)=>z.as.map(a=>({a,r,f:0,ok:false}))); let gi=0;
-    const P=()=>{ const i=gi++; return `<span class="platz" data-i="${i}" tabindex="0" role="button" aria-label="Lücke ${i+1}"></span>`; };
+  else if(it.typ==="ziehen"){ A.gaps=it.zeilen.flatMap((z,r)=>z.as.map(a=>({a,r,f:0,ok:false,tipp:tippbar(a)}))); let gi=0;
+    const P=()=>{ const i=gi++, g=A.gaps[i];
+      return g.tipp?`<input type="text" class="mfeld" inputmode="decimal" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" style="width:${Math.max(2.3,g.a.length*.68+1.3).toFixed(2)}em" data-i="${i}" aria-label="Lücke ${i+1}">`
+        :`<span class="platz" data-i="${i}" tabindex="0" role="button" aria-label="Lücke ${i+1}"></span>`; };
     const einfach=!it.satz&&it.zeilen.every(z=>z.vor!==undefined&&z.as.length===1);
-    x+=einfach?`<div class="mtab">${it.zeilen.map(z=>`<div class="mzeile"><span class="mvor">${z.vorHtml||h(z.vor)}</span>${P()}<span class="mnach">${h(z.nach||"")}</span></div>`).join("")}</div>`
-      :`<div class="msaetze${it.schema?" mschema":""}">${it.zeilen.map(z=>`<p class="msatz${z.as.length?"":" mfest"}">${z.s.replace(/\{\d\}/g,()=>P())}</p>`).join("")}</div>`; }
+    const inhalt=einfach?`<div class="mtab">${it.zeilen.map(z=>`<div class="mzeile"><span class="mvor">${z.vorHtml||h(z.vor)}</span>${P()}<span class="mnach">${h(z.nach||"")}</span></div>`).join("")}</div>`
+      :`<div class="msaetze${it.schema?" mschema":""}">${it.zeilen.map(z=>`<p class="msatz${z.as.length?"":" mfest"}">${z.s.replace(/\{\d\}/g,()=>P())}</p>`).join("")}</div>`;
+    x+=A.gaps.some(g=>g.tipp)?`<form class="mzform">${inhalt}<button class="pruefen" type="submit">Prüfen</button></form>`:inhalt; }
   else x+=`<form><p class="satzgross">${h(it.f).replace(/\{(\d)\}/g,(_,k)=>feld(it,+k))}</p><button class="pruefen" type="submit">Prüfen</button></form>`;
   x+=`<p class="mweg" hidden></p><div class="knoepfe mweiter" hidden><button type="button" class="haupt">Weiter</button></div>`;
   el.innerHTML=x; $("karte").replaceChildren(el); A.el=el;
   const S=$("schilder"); A.sel=null;
-  if(it.typ==="ziehen"){ A.tiles=(it.bleibt?it.tiles:mischen(it.tiles)).map(t=>({text:String(t)})); S.replaceChildren(...A.tiles.map(baueKachel)); S.hidden=false;
-    el.addEventListener("click",ev=>{ const p=ev.target.closest(".platz")||ev.target.closest(".mzeile,.msatz")?.querySelector(".platz:not(.voll)"); if(!p||A.fertig) return; if(A.sel) lege(A.sel,p); else sag("Nimm zuerst eine Karte unten.",""); });
+  if(it.typ==="ziehen"){ const kt=it.tiles.map(String).filter(t=>!tippbar(t));
+    A.tiles=(it.bleibt?kt:mischen(kt)).map(t=>({text:t})); S.replaceChildren(...A.tiles.map(baueKachel)); S.hidden=!A.gaps.some(g=>!g.tipp);
+    el.addEventListener("click",ev=>{ if(ev.target.closest("input,button")) return; const p=ev.target.closest(".platz")||ev.target.closest(".mzeile,.msatz")?.querySelector(".platz:not(.voll)"); if(!p||A.fertig) return; if(A.sel) lege(A.sel,p); else sag("Nimm zuerst eine Karte unten.",""); });
     el.addEventListener("keydown",ev=>{ if((ev.key==="Enter"||ev.key===" ")&&ev.target.classList?.contains("platz")){ ev.preventDefault(); ev.target.click(); } }); }
   else { S.replaceChildren(); S.hidden=true; }
-  el.querySelector("form")?.addEventListener("submit",e=>{ e.preventDefault(); pruefeEingabe(); });
+  el.querySelector("form")?.addEventListener("submit",e=>{ e.preventDefault(); it.typ==="ziehen"?pruefeFelder():pruefeEingabe(); });
   el.querySelectorAll(".mwahl button").forEach(b=>b.onclick=()=>it.typ==="wahl"?pruefeWahl(b):pruefeOrdnen(b));
   el.querySelector(".mweiter button").onclick=weiter;
   el.querySelector("input")?.focus({preventScroll:true});
@@ -1107,6 +1116,24 @@ function lege(t,p){
   if(A.f===2&&A.it.hilfe) zeigeWeg("💡 "+h(A.it.hilfe));
   sag("Noch nicht. "+(z.t||A.it.t||""),"schlecht");
   if(g.f>=2) huepfe(A.tiles.find(x=>x.text===g.a&&!x.el.classList.contains("weg"))?.el);
+}
+// Tippfelder in einer Zieh-Aufgabe: Wertung je Luecke wie beim Ziehen, Tipps wie bei der Eingabe
+function pruefeFelder(){
+  if(A.fertig) return;
+  const offen=[...A.el.querySelectorAll("input.mfeld")].filter(i=>!i.readOnly), leer=offen.find(i=>!i.value.trim());
+  if(leer){ sag("Da fehlt noch etwas.",""); leer.focus(); return; }
+  if(!offen.length){ if(A.gaps.some(g=>!g.ok)) sag("Jetzt noch die Karten unten in die Lücken ziehen.",""); return; }
+  let erst=null;
+  for(const i of offen){ const g=A.gaps[+i.dataset.i], v=lies(i.value);
+    if(Number.isFinite(v)&&gleich(v,lies(g.a))){ i.readOnly=true; i.classList.add("gut"); i.classList.remove("nein"); g.ok=true; }
+    else { g.f++; i.classList.add("nein"); if(!erst) erst={i,g,v}; } }
+  if(!erst){ if(A.gaps.every(x=>x.ok)) return geloest(); piep([[523,0,.12]]); sag("Die Zahlen stimmen. Jetzt noch die Karten unten in die Lücken ziehen.","gut"); return; }
+  if(falsch()) return;
+  const z=A.it.zeilen[erst.g.r], soll=lies(erst.g.a), lesbar=Number.isFinite(erst.v);
+  let t=lesbar?(faktorTipp(erst.v,soll)||z.t||A.it.t||"Rechne noch einmal nach."):"Schreib nur die Zahl, mit Ziffern.";
+  if(A.f===2&&A.it.hilfe) zeigeWeg("💡 "+h(A.it.hilfe));
+  if(A.f>=3){ zeigeWeg(`${A.it.weg?"So geht es: "+h(A.it.weg)+"<br>":""}<b>Richtig ist ${h(loesung(A.it))}.</b> Schreib es ab.`); t="Schreib die richtige Lösung ab."; }
+  sag("Noch nicht. "+t,"schlecht"); erst.i.focus(); erst.i.select();
 }
 function zeigeWeg(t){ const p=A.el.querySelector(".mweg"); p.innerHTML=t; p.hidden=!t; }
 function wackel(){ A.el.classList.remove("falsch"); void A.el.offsetWidth; A.el.classList.add("falsch"); setTimeout(()=>A.el?.classList.remove("falsch"),500); piep([[220,0,.2],[175,.14,.25]]); }
@@ -1217,7 +1244,7 @@ function eltern(n){
 // "Regeln" oben: in Mathe der Merkzettel des Themas
 const altRegeln=$("bTabelle").onclick; $("bTabelle").onclick=e=>{ if(ort?.startsWith("@m")) return merkzettel(); altRegeln?.(e); };
 
-return {start:mStart,menue:mMenue,zurueck:mZurueck,karte,eltern,BEREICHE,EB,ABS,START,mach,loesung,lies,fz,zahlwort,roemisch,vonRoemisch,ausSeite,setzen,
+return {tippbar,start:mStart,menue:mMenue,zurueck:mZurueck,karte,eltern,BEREICHE,EB,ABS,START,mach,loesung,lies,fz,zahlwort,roemisch,vonRoemisch,ausSeite,setzen,
   posVon:()=>posVon(M()),fokusVon:n=>fokusVon(M(),n??KERN.nr),gesperrt:id=>{ const b=BEREICHE.find(x=>x.id===id); return b.ebenen.filter((e,i)=>ezu(b,i,M())).map(e=>e.id); },plane,heuteListe,starteEbene,starteHeute,starteProbe,starteKA,KA,starteFehler,erklaerung,bereich:mBereich,frageBuch,weiterBis,
   get X(){return X;}, get A(){return A;}, pruefeEingabe};
 })();
