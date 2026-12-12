@@ -1027,7 +1027,7 @@ function starteEbene(e){ ort="@mr:"+e.b.id; runde({art:"ebene",key:e.id,titel:e.
 // und jede kommt mindestens einmal dran. Fertige Ketten bleiben als Wiederholung (jede dritte Aufgabe) im Spiel.
 function heuteListe(){
   const m=M(), {fo,th}=heuteTeile(m), l=[], wx=x=>gewicht(mach(x)), w=()=>l.reduce((s,x)=>s+wx(x),0), schon=()=>l.map(x=>x.e+JSON.stringify(x.p));
-  offeneFehler(m).slice(0,2).forEach(x=>l.push({e:x.e,p:x.p}));
+  offeneFehler(m).slice(0,2).forEach(x=>l.push({e:x.e,p:x.p,tippen:true}));
   if(fo.length){ const st=fo.flatMap(b=>{ const ks=ketten(b), ganz=k=>k.every(e=>m.geschafft?.[e.id]), rest=ks.filter(ganz).flat();
       return ks.filter(k=>!ganz(k)).map(k=>{ const off=k.filter(e=>!ezu(b,b.ebenen.indexOf(e),m)), jetzt=off.find(e=>!m.geschafft?.[e.id])||off[off.length-1];
         return {jetzt,alt:[...off.filter(e=>e!==jetzt),...rest],p:0,i:0}; }); }), ziel=w()+(st.length>1?9:6);
@@ -1037,7 +1037,7 @@ function heuteListe(){
 }
 function heuteStart(){ const m=M(), {fo,th}=heuteTeile(m), b=[...fo,...th].find(b=>erklFaellig(b,m)); if(b){ gezeigt.add(b.id); return erklaerung(b,true,starteHeute); } starteHeute(); }
 function starteHeute(){ ort="@mr"; runde({art:"heute",key:"heute",titel:"Heute üben"},heuteListe); }
-function starteFehler(bid){ ort=bid?"@mr:"+bid:"@mr"; runde({art:"fehler",key:null,titel:"Meine Fehler"},()=>offeneFehler(M(),bid).slice(0,10).map(x=>({e:x.e,p:x.p}))); }
+function starteFehler(bid){ ort=bid?"@mr:"+bid:"@mr"; runde({art:"fehler",key:null,titel:"Meine Fehler"},()=>offeneFehler(M(),bid).slice(0,10).map(x=>({e:x.e,p:x.p,tippen:true}))); }
 function starteProbe(){ ort="@mr"; runde({art:"probe",key:"probe",titel:"Klassenarbeit üben"},()=>{ const m=M(), bs=mischen(offenB(m).filter(b=>b.id!=="m_1x1")), l=[];
   for(let k=0;l.length<20&&k<200;k++){ const b=bs[k%bs.length], oe=offeneEbenen(b,m).filter(e=>!e.ziehen), e=oe.length?R.pick(oe):b.ebenen.find(e=>!e.ziehen); l.push(...plane(e,1,l.map(x=>x.e+JSON.stringify(x.p)))); } return l; }); }
 // Probearbeit fuer die Klassenarbeit: alle Ebenen der Themen, auch noch gesperrte, ohne Zieh-Ebenen
@@ -1058,7 +1058,7 @@ function frage(fort){
   $("runde").textContent=`${X.titel} · Aufgabe ${X.nr+1} von ${X.liste.length}`; $("punkte").textContent=`Auf Anhieb: ${X.gut}`;
   baueKarte(it);
   const zt=it.typ==="ziehen"?[A.gaps.some(g=>g.tipp),A.gaps.some(g=>!g.tipp)]:null;
-  sag(fort?"Hier hast du aufgehört. Mach weiter.":zt?(zt[0]&&zt[1]?"Schreib die Zahlen in die Kästchen. Die Zeichen ziehst du von unten in die Lücken.":zt[0]?"Schreib die Zahlen in die Kästchen. Dann Prüfen oder Enter.":"Zieh die Karten unten in die Lücken. Oder tipp erst eine Karte, dann die Lücke."+(PC?" Doppelklick legt sie in die nächste freie Lücke.":"")):it.typ==="wahl"?"Tipp auf die richtige Antwort.":it.typ==="ordnen"?"Tipp der Reihe nach an, das Kleinste zuerst.":"Schreib das Ergebnis hinein. Dann Prüfen oder Enter.","");
+  sag(fort?"Hier hast du aufgehört. Mach weiter.":zt?(zt[0]&&zt[1]?"Schreib die Zahlen in die Kästchen. Die Zeichen ziehst du von unten in die Lücken.":zt[0]?"Jetzt ohne Karten: Schreib die Zahlen selbst in die Kästchen. Dann Prüfen oder Enter.":"Zieh die Karten unten in die Lücken. Oder tipp erst eine Karte, dann die Lücke."+(PC?" Doppelklick legt sie in die nächste freie Lücke.":"")):it.typ==="wahl"?"Tipp auf die richtige Antwort.":it.typ==="ordnen"?"Tipp der Reihe nach an, das Kleinste zuerst.":"Schreib das Ergebnis hinein. Dann Prüfen oder Enter.","");
 }
 function feld(it,k){ const t=it.art==="text"; return `<input type="text" inputmode="${t?"text":"decimal"}" autocomplete="off" autocapitalize="${t?"characters":"off"}" autocorrect="off" spellcheck="false" enterkeyhint="done" style="width:${Math.max(2.3,String(t?it.a[k]:fz(it.a[k])).length*.68+1.3).toFixed(2)}em" data-k="${k}" aria-label="Lösung ${k+1}">`; }
 function baueKarte(it){
@@ -1066,7 +1066,7 @@ function baueKarte(it){
   let x=(it.bild||"")+(it.frage?`<p class="mfrage">${it.frage}</p>`:"");
   if(it.typ==="wahl") x+=(it.f?`<p class="satzgross">${h(it.f).replace("___",'<span class="platz mluecke"></span>')}</p>`:"")+`<div class="mwahl">${it.o.map((o,i)=>`<button type="button" data-i="${i}">${h(o)}</button>`).join("")}</div>`;
   else if(it.typ==="ordnen"){ A.ord=mischen(it.o); A.k=0; x+=`<p class="mreihe" aria-live="polite"></p><div class="mwahl">${A.ord.map((o,i)=>`<button type="button" data-i="${i}">${h(o.t)}</button>`).join("")}</div>`; }
-  else if(it.typ==="ziehen"){ A.gaps=it.zeilen.flatMap((z,r)=>z.as.map(a=>({a,r,f:0,ok:false,tipp:tippbar(a)}))); let gi=0;
+  else if(it.typ==="ziehen"){ A.gaps=it.zeilen.flatMap((z,r)=>z.as.map(a=>({a,r,f:0,ok:false,tipp:!!A.en?.tippen&&tippbar(a)}))); let gi=0;
     const P=()=>{ const i=gi++, g=A.gaps[i];
       return g.tipp?`<input type="text" class="mfeld" inputmode="decimal" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" style="width:${Math.max(2.3,g.a.length*.68+1.3).toFixed(2)}em" data-i="${i}" aria-label="Lücke ${i+1}">`
         :`<span class="platz" data-i="${i}" tabindex="0" role="button" aria-label="Lücke ${i+1}"></span>`; };
@@ -1078,7 +1078,7 @@ function baueKarte(it){
   x+=`<p class="mweg" hidden></p><div class="knoepfe mweiter" hidden><button type="button" class="haupt">Weiter</button></div>`;
   el.innerHTML=x; $("karte").replaceChildren(el); A.el=el;
   const S=$("schilder"); A.sel=null;
-  if(it.typ==="ziehen"){ const kt=it.tiles.map(String).filter(t=>!tippbar(t));
+  if(it.typ==="ziehen"){ const kt=it.tiles.map(String).filter(t=>!A.en?.tippen||!tippbar(t));
     A.tiles=(it.bleibt?kt:mischen(kt)).map(t=>({text:t})); S.replaceChildren(...A.tiles.map(baueKachel)); S.hidden=!A.gaps.some(g=>!g.tipp);
     el.addEventListener("click",ev=>{ if(ev.target.closest("input,button")) return; const p=ev.target.closest(".platz")||ev.target.closest(".mzeile,.msatz")?.querySelector(".platz:not(.voll)"); if(!p||A.fertig) return; if(A.sel) lege(A.sel,p); else sag("Nimm zuerst eine Karte unten.",""); });
     el.addEventListener("keydown",ev=>{ if((ev.key==="Enter"||ev.key===" ")&&ev.target.classList?.contains("platz")){ ev.preventDefault(); ev.target.click(); } }); }
@@ -1188,7 +1188,10 @@ function geloest(){
   piep([[523,0,.15],[784,.1,.25]]);
   X.gut+=A.it.typ==="ziehen"?A.gaps.filter(g=>!g.f).length:sauber?1:0; if(A.it.typ==="ziehen") $("schilder").hidden=true;
   if(sauber){ const k=fKey(A.en); if(m.fehler?.[k]?.rest>0){ m.fehler[k]={...m.fehler[k],rest:m.fehler[k].rest-1,t:Date.now()}; halte(); } } else X.schlecht.push(A.en);
-  X.nr++; X.f=0; const ende=X.nr>=X.liste.length; if(ende) bucheRunde(); else merkeRunde();
+  X.nr++; X.f=0;
+  // Mit Karten geloest: gleich danach dieselbe Aufgabe mit neuen Zahlen, die Zahlen selbst tippen (Johannes, 12.12.2026)
+  if(A.it.typ==="ziehen"&&!A.en.tippen&&A.gaps.some(g=>tippbar(g.a))){ const e=EB[A.en.e], nx={e:e.id,p:e.zieh(),tippen:true}; X.liste.splice(X.nr,0,nx); X.n+=gewicht(mach(nx)); }
+  const ende=X.nr>=X.liste.length; if(ende) bucheRunde(); else merkeRunde();
   $("punkte").textContent=`Auf Anhieb: ${X.gut}`;
   sag(`Richtig! ${loesung(A.it)}`,"gut");
   A.el.querySelectorAll("input").forEach(i=>i.readOnly=true);
