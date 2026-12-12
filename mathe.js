@@ -1058,7 +1058,7 @@ function frage(fort){
   $("runde").textContent=`${X.titel} · Aufgabe ${X.nr+1} von ${X.liste.length}`; $("punkte").textContent=`Auf Anhieb: ${X.gut}`;
   baueKarte(it);
   const zt=it.typ==="ziehen"?[A.gaps.some(g=>g.tipp),A.gaps.some(g=>!g.tipp)]:null;
-  sag(fort?"Hier hast du aufgehört. Mach weiter.":zt?(zt[0]&&zt[1]?"Schreib die Zahlen in die Kästchen. Die Zeichen ziehst du von unten in die Lücken.":zt[0]?"Schreib die Zahlen in die Kästchen. Dann Prüfen oder Enter.":"Zieh die Karten unten in die Lücken. Oder tipp erst eine Karte, dann die Lücke."):it.typ==="wahl"?"Tipp auf die richtige Antwort.":it.typ==="ordnen"?"Tipp der Reihe nach an, das Kleinste zuerst.":"Schreib das Ergebnis hinein. Dann Prüfen oder Enter.","");
+  sag(fort?"Hier hast du aufgehört. Mach weiter.":zt?(zt[0]&&zt[1]?"Schreib die Zahlen in die Kästchen. Die Zeichen ziehst du von unten in die Lücken.":zt[0]?"Schreib die Zahlen in die Kästchen. Dann Prüfen oder Enter.":"Zieh die Karten unten in die Lücken. Oder tipp erst eine Karte, dann die Lücke."+(PC?" Doppelklick legt sie in die nächste freie Lücke.":"")):it.typ==="wahl"?"Tipp auf die richtige Antwort.":it.typ==="ordnen"?"Tipp der Reihe nach an, das Kleinste zuerst.":"Schreib das Ergebnis hinein. Dann Prüfen oder Enter.","");
 }
 function feld(it,k){ const t=it.art==="text"; return `<input type="text" inputmode="${t?"text":"decimal"}" autocomplete="off" autocapitalize="${t?"characters":"off"}" autocorrect="off" spellcheck="false" enterkeyhint="done" style="width:${Math.max(2.3,String(t?it.a[k]:fz(it.a[k])).length*.68+1.3).toFixed(2)}em" data-k="${k}" aria-label="Lösung ${k+1}">`; }
 function baueKarte(it){
@@ -1102,10 +1102,13 @@ function baueKachel(t){
   b.addEventListener("pointerup",()=>{ const war=!!geist, p=ziel; ende(); if(war&&p) lege(t,p); });
   b.addEventListener("pointercancel",ende);
   b.addEventListener("click",()=>{ if(gezogen){ gezogen=false; return; } if(A.fertig) return; waehleK(A.sel===t?null:t); });
+  // Am PC: Doppelklick legt die Karte in die naechste freie Luecke (Johannes, 12.12.2026)
+  b.addEventListener("dblclick",e=>{ e.preventDefault(); if(A.fertig||b.classList.contains("weg")) return; const p=A.el.querySelector(".platz:not(.voll)"); if(p) lege(t,p); });
   return b;
 }
 function platzBei(x,y){ const el=document.elementFromPoint(x,y); if(!el||!A?.el?.contains(el)) return null; const p=el.closest(".platz"); if(p&&!p.classList.contains("voll")) return p; return el.closest(".mzeile,.msatz")?.querySelector(".platz:not(.voll)")||null; }
-function waehleK(t){ if(A.sel){ A.sel.el.classList.remove("gewaehlt"); A.sel.el.setAttribute("aria-pressed","false"); } A.sel=t; if(t){ t.el.classList.add("gewaehlt"); t.el.setAttribute("aria-pressed","true"); sag(`${t.text}: Tipp jetzt auf die passende Lücke.`,""); } }
+function waehleK(t){ if(A.sel){ A.sel.el.classList.remove("gewaehlt"); A.sel.el.setAttribute("aria-pressed","false"); } A.sel=t; if(t){ t.el.classList.add("gewaehlt"); t.el.setAttribute("aria-pressed","true"); sag(`${t.text}: Tipp jetzt auf die passende Lücke.${PC?" Doppelklick legt die Karte in die nächste freie Lücke.":""}`,""); } }
+const PC=matchMedia("(pointer:fine)").matches;
 function lege(t,p){
   if(A.fertig||p.classList.contains("voll")) return; waehleK(null);
   const g=A.gaps[+p.dataset.i], z=A.it.zeilen[g.r];

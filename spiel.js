@@ -1047,12 +1047,14 @@ function baueSchild(s){
   el.addEventListener("pointerup",()=>{ const r=ziel; const war=!!geist; const pl=platz; ende(); ziel=null; platz=null; if(war&&r) ablegen(s,r,pl); });
   el.addEventListener("pointercancel",()=>{ ende(); ziel=null; platz=null; });
   el.addEventListener("click",()=>{ if(gezogen){gezogen=false;return;} waehle(gewaehlt===s?null:s); });
+  // Am PC: Doppelklick legt das Schild in die naechste freie Luecke, wo es nur ein Ziel gibt (Lueckenaufgaben, Johannes 12.12.2026)
+  el.addEventListener("dblclick",e=>{ e.preventDefault(); if(!laeuft||el.classList.contains("weg")) return; const r=zimmer.length===1&&zimmer[0].x?zimmer[0]:null; if(r) ablegen(s,r,null); });
   return el;
 }
 function waehle(s){
   if(gewaehlt){ gewaehlt.el.classList.remove("gewaehlt"); gewaehlt.el.setAttribute("aria-pressed","false"); }
   gewaehlt=s;
-  if(s){ s.el.classList.add("gewaehlt"); s.el.setAttribute("aria-pressed","true"); sag(`${s.text}: Klick jetzt auf ${modus==="tabelle"?"die passende Person":modus==="karte"?"die Lücke":"das passende Fenster"}.`,""); }
+  if(s){ s.el.classList.add("gewaehlt"); s.el.setAttribute("aria-pressed","true"); sag(`${s.text}: Klick jetzt auf ${modus==="tabelle"?"die passende Person":modus==="karte"?"die Lücke":"das passende Fenster"}.${zimmer.length===1&&zimmer[0].x&&matchMedia("(pointer:fine)").matches?" Oder Doppelklick auf das Schild.":""}`,""); }
 }
 
 // ---------- Prüfen ----------
