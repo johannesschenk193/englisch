@@ -338,8 +338,9 @@ Object.assign(ZIEHEN,{
 });
 
 // ---------- Schriftlich rechnen (Klassenarbeit Nr. 2 am 15.12.2026, Hausaufgabe S. 105: Kapitel 3.7 und 3.8) ----------
-// Die Buchseiten 102-107 sind nicht fotografiert (O-467). Erklaerung und Aufgaben folgen dem ueblichen Verfahren; bei der
-// Subtraktion bleibt die Erklaerung bewusst neutral (Ergaenzen oder Abziehen), weil das Schulverfahren nicht bekannt ist.
+// Buchseiten 102-107 seit 13.12.2026 fotografiert (paperless:3068). Das Buch subtrahiert durch Ergaenzen ("Von 4 bis 6 sind
+// es 2"), der Uebertrag steht klein unten und wird zur unteren Ziffer gezaehlt (S. 103, Beispiel 2). Malnehmen zweistellig:
+// erst mit der vorderen Ziffer und angehaengter 0, dann mit den Einern (S. 105, Beispiel 1b).
 const ziff=n=>String(n).split("").reverse().map(Number); // Einer zuerst
 const ausZiff=d=>d.reduce((s,x,i)=>s+x*10**i,0);
 const SP=["Einer","Zehner","Hunderter","Tausender","Zehntausender","Hunderttausender"];
@@ -355,8 +356,14 @@ const ohneUebertragMinus=(a,b)=>{ const x=ziff(a), y=ziff(b); return ausZiff(x.m
 const ohneUebertragMal=(a,k)=>ausZiff(ziff(a).map(v=>v*k%10));
 function plusTipp(z,s){ return (i,v)=>v===ohneUebertragPlus(z)&&v!==s?"Da fehlt ein Übertrag. Ist eine Spalte 10 oder mehr, schreibst du nur die Einer hin und nimmst den Rest in die nächste Spalte mit."
   :v===linksbuendig(z)&&v!==s?"Schreib die Zahlen rechtsbündig untereinander: Einer unter Einer, Zehner unter Zehner.":null; }
-function minusTipp(a,b){ const r=a-b; return (i,v)=>v===kleinVonGross(a,b)&&v!==r?"Du hast in einer Spalte unten minus oben gerechnet. Es heißt immer oben minus unten. Ist oben zu wenig, rechnest du mit 10 mehr und denkst an den Übertrag."
-  :v===ohneUebertragMinus(a,b)&&v!==r?"Da fehlt ein Übertrag. Hast du in einer Spalte mit 10 mehr gerechnet, musst du das in der nächsten Spalte ausgleichen.":v===a+b?"Hier wird abgezogen, nicht addiert.":null; }
+function minusTipp(a,b){ const r=a-b; return (i,v)=>v===kleinVonGross(a,b)&&v!==r?"Du ergänzt immer von der unteren Ziffer bis zur oberen. Ist die obere kleiner, ergänzt du bis zur Zahl mit einer 1 davor (von 8 bis 13) und schreibst eine kleine 1 als Übertrag unter die nächste Spalte."
+  :v===ohneUebertragMinus(a,b)&&v!==r?"Da fehlt ein Übertrag. Hast du bis über 10 ergänzt (von 8 bis 13), kommt eine kleine 1 unter die nächste Spalte. Die zählst du dort zur unteren Ziffer dazu.":v===a+b?"Hier wird abgezogen, nicht addiert.":null; }
+// Ergaenzen wie im Buch S. 103: "Einer: von 4 bis 6 sind es 2", Uebertrag zur unteren Ziffer zaehlen
+function ergWeg(a,b){ const x=ziff(a), y=ziff(b), t=[]; let u=0;
+  for(let i=0;i<x.length;i++){ const unten=(y[i]||0)+u, oben=unten>x[i]?x[i]+10:x[i];
+    if(i>=y.length&&!u){ t.push(`${SP[i]}: unten steht nichts, also ${x[i]}.`); continue; }
+    t.push(`${SP[i]}: ${u?`${y[i]||0} + ${u} = ${unten}, `:""}von ${unten} bis ${oben} sind es ${oben-unten}${oben>9?", Übertrag 1":""}.`); u=oben>9?1:0; }
+  return t.join(" "); }
 const MINUSPROBE=(a,b)=>`Probe mit der Umkehraufgabe: ${fz(a-b)} + ${fz(b)} = ${fz(a)}.`;
 // Zahl mit n Stellen und moeglichst vielen Uebertraegen beim Addieren
 function mitUebertrag(n,partner){ for(let v=0;v<50;v++){ const x=R.int(10**(n-1),10**n-1); if(!partner) return x; const u=ziff(x).filter((d,i)=>d+(ziff(partner)[i]||0)>=10).length; if(u>=Math.min(2,n-1)) return x; } return R.int(10**(n-1),10**n-1); }
@@ -796,23 +803,23 @@ const BEREICHE=[
  erkl:{s:"102–104",wozu:"Große Zahlen addierst und subtrahierst du schriftlich: untereinander geschrieben, Spalte für Spalte.",
   teile:[["Untereinander schreiben",["Schreib die Zahlen rechtsbündig untereinander: Einer unter Einer, Zehner unter Zehner.","Darunter ziehst du einen Strich. Das Ergebnis kommt unter den Strich."]],
    ["Schriftlich addieren",["Fang rechts bei den Einern an und geh nach links.","Ist eine Spalte 10 oder mehr, schreibst du die Einer hin. Die Zehner nimmst du als Übertrag mit in die nächste Spalte.","Den Übertrag schreibst du klein unter die nächste Spalte und zählst ihn dort mit."]],
-   ["Schriftlich subtrahieren",["Auch hier von rechts nach links, immer oben minus unten.","Ist die obere Ziffer zu klein, rechnest du mit 10 mehr. Das gleichst du in der nächsten Spalte mit dem Übertrag aus. Schreib es so auf, wie ihr es in der Schule macht.","Mehrere Zahlen abziehen: erst die abzuziehenden Zahlen addieren, dann einmal subtrahieren."]],
+   ["Schriftlich subtrahieren",["Wie im Buch: Du ergänzt von unten nach oben. 686 − 514, Einer: von 4 bis 6 sind es 2. Zehner: von 1 bis 8 sind es 7. Hunderter: von 5 bis 6 sind es 1. Ergebnis 172.","Ist die obere Ziffer kleiner, ergänzt du bis zur Zahl mit einer 1 davor: von 8 bis 13 sind es 5. Dann schreibst du eine kleine 1 als Übertrag unter die nächste Spalte und zählst sie dort zur unteren Ziffer dazu.","Mehrere Zahlen abziehen: alle unteren Ziffern einer Spalte und den Übertrag zusammenzählen, dann bis zur oberen ergänzen. Oder erst die abzuziehenden Zahlen addieren und dann einmal subtrahieren."]],
    ["Prüfen",["Überschlag vorher: 4 870 + 3 120 ist ungefähr 5 000 + 3 000 = 8 000.","Subtraktion prüfst du mit der Umkehraufgabe: Ergebnis + abgezogene Zahl = Ausgangszahl."]]],
   tab:TAB(["Spalte","Rechnung","schreib","Übertrag"],[["Einer","7 + 8 = 15","5","1"],["Zehner","4 + 6 + 1 = 11","1","1"],["Hunderter","3 + 2 + 1 = 6","6","0"]]),
   bsp:[["347 + 268","Einer 7 + 8 = 15, schreib 5, Übertrag 1. Zehner 4 + 6 + 1 = 11, schreib 1, Übertrag 1. Hunderter 3 + 2 + 1 = 6. Ergebnis 615."],
-   ["5 003 − 1 287","Ergebnis 3 716. Probe: 3 716 + 1 287 = 5 003."],["2 450 + 87 + 1 306","Rechtsbündig: die 87 steht unter 50 und 06. Ergebnis 3 843."]],
-  achtung:["Nicht linksbündig schreiben: 87 gehört unter die Zehner und Einer, nicht unter die Tausender.","Beim Subtrahieren nie unten minus oben rechnen, weil es leichter ist: 52 − 38 ist nicht 26.","Den Übertrag nicht vergessen, auch nicht in der letzten Spalte."],maus:"Einer unter Einer, von rechts nach links, Übertrag mitnehmen."},
+   ["5 003 − 1 287","Einer: von 7 bis 13 sind es 6, Übertrag 1. Zehner: 8 + 1 = 9, von 9 bis 10 sind es 1, Übertrag 1. Hunderter: 2 + 1 = 3, von 3 bis 10 sind es 7, Übertrag 1. Tausender: 1 + 1 = 2, von 2 bis 5 sind es 3. Ergebnis 3 716. Probe: 3 716 + 1 287 = 5 003."],["2 450 + 87 + 1 306","Rechtsbündig: die 87 steht unter 50 und 06. Ergebnis 3 843."]],
+  achtung:["Nicht linksbündig schreiben: 87 gehört unter die Zehner und Einer, nicht unter die Tausender.","Beim Subtrahieren immer von unten nach oben ergänzen: bei 52 − 38 heißt es bei den Einern von 8 bis 12, nicht von 2 bis 8. 52 − 38 ist nicht 26.","Den Übertrag nicht vergessen, auch nicht in der letzten Spalte."],maus:"Einer unter Einer, von rechts nach links, Übertrag mitnehmen."},
  ebenen:[
   ZIEHEN.sa_spalten,
   E("sa_plus","Zwei Zahlen addieren","untereinander mit Übertrag",()=>{ const n=R.int(3,5), a=mitUebertrag(n); return {z:[a,mitUebertrag(R.ja(.7)?n:n-1,a)]}; },
    ({z})=>{ const s=z[0]+z[1]; return {bild:schrift(z,"+"),frage:"Rechne schriftlich.",f:`${fz(z[0])} + ${fz(z[1])} = {0}`,a:[s],weg:`${fz(z[0])} + ${fz(z[1])} = ${fz(s)}`,tipp:plusTipp(z,s)}; }),
   E("sa_drei","Drei Zahlen addieren","verschieden lang, rechtsbündig",()=>{ const L=[R.int(3,5),R.int(2,4),R.int(2,5)]; return {z:L.map(n=>R.int(10**(n-1),10**n-1))}; },
    ({z})=>{ const s=z.reduce((a,b)=>a+b,0); return {frage:`Schreib untereinander und rechne: <b>${z.map(fz).join(" + ")}</b>`,f:"{0}",a:[s],hilfe:`So steht es im Heft:${schrift(z,"+")}`,weg:`${z.map(fz).join(" + ")} = ${fz(s)}`,tipp:plusTipp(z,s)}; }),
-  E("sa_minus","Subtrahieren","oben minus unten, mit Übertrag",()=>minusPaar(R.int(3,5)),
-   ({a,b})=>({bild:schrift([a,b],"−"),frage:"Rechne schriftlich.",f:`${fz(a)} − ${fz(b)} = {0}`,a:[a-b],weg:`${fz(a)} − ${fz(b)} = ${fz(a-b)}. ${MINUSPROBE(a,b)}`,tipp:minusTipp(a,b)})),
+  E("sa_minus","Subtrahieren","ergänzen, mit Übertrag",()=>minusPaar(R.int(3,5)),
+   ({a,b})=>({bild:schrift([a,b],"−"),frage:"Rechne schriftlich.",f:`${fz(a)} − ${fz(b)} = {0}`,a:[a-b],hilfe:ergWeg(a,b),weg:`${ergWeg(a,b)} ${MINUSPROBE(a,b)}`,tipp:minusTipp(a,b)})),
   E("sa_null","Subtrahieren mit Nullen","5 003 − 1 287",()=>{ const a=R.pick([R.int(2,9)*1000+R.int(1,9),R.int(2,9)*1000+R.int(1,9)*10,R.int(1,9)*10000+R.int(1,99)*10,R.int(2,9)*10000+R.int(1,9)*100+R.int(1,9),R.int(2,9)*1000]);
      return {a,b:R.int(Math.floor(a/5),a-1)}; },
-   ({a,b})=>({bild:schrift([a,b],"−"),frage:"Rechne schriftlich. Achtung, oben stehen Nullen.",f:`${fz(a)} − ${fz(b)} = {0}`,a:[a-b],hilfe:"Bei einer 0 oben rechnest du mit 10 mehr. Der Übertrag wandert in die nächste Spalte, auch über mehrere Nullen hinweg.",weg:`${fz(a)} − ${fz(b)} = ${fz(a-b)}. ${MINUSPROBE(a,b)}`,tipp:minusTipp(a,b)})),
+   ({a,b})=>({bild:schrift([a,b],"−"),frage:"Rechne schriftlich. Achtung, oben stehen Nullen.",f:`${fz(a)} − ${fz(b)} = {0}`,a:[a-b],hilfe:"Steht oben eine 0, ergänzt du bis 10: von 7 bis 10 sind es 3, und unter die nächste Spalte kommt der Übertrag 1. Das geht auch über mehrere Nullen so weiter.",weg:`${ergWeg(a,b)} ${MINUSPROBE(a,b)}`,tipp:minusTipp(a,b)})),
   E("sa_mehr","Mehrere abziehen","erst addieren, dann subtrahieren",()=>{ const a=R.int(4000,98000), b=R.int(Math.floor(a/6),Math.floor(a/3)), c=R.int(Math.floor(a/8),Math.floor(a/3)); return {a,b,c}; },
    ({a,b,c})=>{ const r=a-b-c; return {frage:`Rechne: <b>${fz(a)} − ${fz(b)} − ${fz(c)}</b>`,f:"{0}",a:[r],hilfe:`Erst ${fz(b)} + ${fz(c)} = ${fz(b+c)}, dann ${fz(a)} − ${fz(b+c)}.`,weg:`${fz(b)} + ${fz(c)} = ${fz(b+c)}. ${fz(a)} − ${fz(b+c)} = ${fz(r)}`,
      tipp:(i,v)=>v===a-b?`Das ist erst ${fz(a)} − ${fz(b)}. Es fehlt noch − ${fz(c)}.`:v===a-b+c?`Beide Zahlen werden abgezogen: − ${fz(b)} und − ${fz(c)}.`:minusTipp(a,b+c)(i,v)}; }),
