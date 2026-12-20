@@ -409,6 +409,7 @@ function vokMenue(){
       st:o.alle?`${Math.min(geuebt(),ziel())} von ${ziel()}`:g.offen?"Grammatik offen":"Fertig ✓",zu:!o.alle&&!g.offen,f:heuteUeben};
   karten([...(fn.length?[{t:"Neu im Unterricht",u:sicher(fs.slice(0,4).join(", ")+(fs.length>4?" …":"")),st:`${fn.length} neue Wörter`,f:()=>starteUebung(fn.slice(0,10).map(w=>({w,s:"neu"})),"Vokabeln: neu im Unterricht")}]:[]),
     heuteKarte,
+    {t:"Bestimmte Seiten",u:"eine Seite oder von–bis, zum Tippen oder Drehen",st:S.seiten&&SW[S.seiten.art]?seitenName(S.seiten.art,S.seiten.von,S.seiten.bis):"Seite wählen",f:seitenWahl},
     {t:"Was lerne ich?",u:"seitenweise, abschnittsweise oder unitweise",st:auswahlText(S),f:einstellen},
     {t:"Schwere Wörter",u:"nur, was zuletzt nicht saß",st:schwere().length?`${schwere().length} offen`:"nichts offen",zu:!schwere().length,f:schwereUeben},
     {t:"Vokabeltest",u:"20 Wörter wie in der Schule",st:S.test&&bis>=0?`Test: ${S.test.split("-").reverse().join(".")}`:"",f:testMenue},
@@ -446,6 +447,78 @@ function einstellen(){
   d.querySelector("[type=date]").onchange=e=>{ S.test=e.target.value; halte(); };
   d.querySelector(".spiel:last-child").onclick=vokMenue;
 }
+// ---------- Bestimmte Seiten (20.12.2026) ----------
+// Das Kind waehlt eine Seite oder von-bis, getippt oder am Rad, und uebt genau diese Woerter, auch wenn sie im Buch
+// noch nicht dran waren. Zwei Zaehlungen: Vokabelliste hinten im Buch (184-217) und Seite im Schulbuch (8-83).
+const zahlen=k=>(String(k).match(/\d+/g)||[]).map(Number);
+const secBuch=(a,b)=>{ const s=new Set(); for(const [x,y,i] of GROB) if(x<=b&&y>=a) s.add(i); for(let p=a;p<=b;p++) if(BS[p]) s.add(BS[p][0]); return s; };
+function seitenWoerter(art,a,b){
+  if(a>b) [a,b]=[b,a];
+  if(art==="buch"){ const sec=secBuch(a,b); return ALLE.filter(w=>w.bs?w.bs>=a&&w.bs<=b:sec.has(w.sec.id)); }
+  return ALLE.filter(w=>zahlen(w.g.seite).some(n=>n>=a&&n<=b));
+}
+const SW={liste:{name:"Vokabelliste hinten",seiten:[...new Set(ALLE.flatMap(w=>zahlen(w.g.seite)))].sort((a,b)=>a-b)},
+  buch:{name:"Seite im Buch",seiten:[]}};
+for(let p=1;p<=120;p++) if(seitenWoerter("buch",p,p).length) SW.buch.seiten.push(p);
+const naechste=(P,n)=>P.reduce((m,x)=>Math.abs(x-n)<Math.abs(m-n)?x:m,P[0]);
+const startSeite=art=>{ const P=SW[art].seiten; const n=art==="buch"?buchSeite():zahlen(abschnitt(buchPos())?.seite||"")[0]; return n?naechste(P,n):P[0]; };
+const seitenName=(art,a,b)=>{ if(a>b) [a,b]=[b,a]; return `${art==="buch"?"Buchseite":"Seite"} ${a===b?a:`${a}–${b}`}`; };
+const seitenBereich=v=>{ const a=v.von, b=v.eins?v.von:v.bis; return [Math.min(a,b),Math.max(a,b)]; };
+function seitenUeben(art,a,b){
+  const ws=seitenWoerter(art,a,b), neuW=ws.filter(w=>!L(w).f).slice(0,10), alt=ws.filter(w=>L(w).f);
+  const liste=[...alsWiederholung(alt).slice(0,Math.max(0,SITZUNG-neuW.length)),...neuW.map(w=>({w,s:"neu"}))];
+  starteUebung(liste,"Vokabeln: "+seitenName(art,a,b));
+  if(U) U.weiter={f:()=>seitenUeben(art,a,b),n:()=>seitenWoerter(art,a,b).filter(w=>!L(w).f||L(w).d<=heute()).length};
+}
+// Rad zum Drehen: Liste mit Einrasten, die Zahl in der Mitte gilt. zu(n) dreht hin (auch auf die naechste, wenn n fehlt).
+const RH=44;
+function rad(werte,wahl){
+  const r=document.createElement("div"); r.className="rad"; r.tabIndex=0; r.setAttribute("role","listbox");
+  r.innerHTML=`<div class="radsp"></div>${werte.map(v=>`<button type="button" role="option" tabindex="-1" data-v="${v}">${v}</button>`).join("")}<div class="radsp"></div>`;
+  let ruhig=0, t=0;
+  const kn=[...r.querySelectorAll("[data-v]")], mark=i=>kn.forEach((b,k)=>{ b.classList.toggle("an",k===i); b.setAttribute("aria-selected",k===i); });
+  const zu=(n,sanft)=>{ const i=werte.indexOf(naechste(werte,n)); ruhig=Date.now()+(sanft?900:200); r.scrollTo({top:i*RH,behavior:sanft?"smooth":"auto"}); mark(i); };
+  r.addEventListener("scroll",()=>{ const i=Math.max(0,Math.min(werte.length-1,Math.round(r.scrollTop/RH))); mark(i);
+    clearTimeout(t); if(Date.now()<ruhig) return; t=setTimeout(()=>wahl(werte[i]),120); });
+  r.addEventListener("click",e=>{ const b=e.target.closest("[data-v]"); if(b){ zu(+b.dataset.v,true); wahl(+b.dataset.v); } });
+  r.addEventListener("keydown",e=>{ const d=e.key==="ArrowDown"?1:e.key==="ArrowUp"?-1:0; if(!d) return; e.preventDefault();
+    const i=Math.max(0,Math.min(werte.length-1,Math.round(r.scrollTop/RH)+d)); zu(werte[i],true); wahl(werte[i]); });
+  r.zu=zu; return r;
+}
+function seitenWahl(){
+  ort="vok"; ruhe("Bestimmte Seiten","Welche Seite willst du heute lernen? Tipp die Zahl ein oder dreh am Rad.");
+  const v=S.seiten&&SW[S.seiten.art]?{...S.seiten}:{art:"liste",eins:true,von:startSeite("liste"),bis:startSeite("liste")};
+  const d=document.createElement("div"); d.className="einstellung seitenwahl";
+  const raeder={};
+  const info=()=>{ const [a,b]=seitenBereich(v), ws=seitenWoerter(v.art,a,b), g=ws.filter(w=>L(w).f).length;
+    const ab=[...new Set(ws.map(w=>w.sec.name))];
+    d.querySelector(".swinfo").innerHTML=ws.length?`<b>${seitenName(v.art,a,b)}: ${ws.length} ${ws.length===1?"Wort":"Wörter"}</b>, ${g?`${g} schon gelernt`:"alle noch neu"}.<br><small>${sicher(ab.slice(0,3).join(", ")+(ab.length>3?" …":""))}</small>`
+      :`Auf ${seitenName(v.art,a,b)} stehen keine Vokabeln.`;
+    d.querySelector("[data-los]").disabled=!ws.length; };
+  const feld=(k,titel)=>`<div class="swfeld" data-k="${k}"><label>${titel}<input type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" value="${v[k]}"></label><div class="radrahmen"></div></div>`;
+  const zeichne=()=>{ const P=SW[v.art].seiten;
+    d.innerHTML=`<div class="modi" role="group" aria-label="Welche Seitenzahl">${Object.entries(SW).map(([k,x])=>`<button type="button" data-art="${k}" aria-pressed="${k===v.art}">${x.name}</button>`).join("")}</div>
+      <p><small>${v.art==="liste"?"Die Wörterliste hinten im Englischbuch":"Die Seite, die ihr im Unterricht hattet"}: Seite ${P[0]} bis ${P[P.length-1]}.</small></p>
+      <div class="modi" role="group" aria-label="Wie viele Seiten"><button type="button" data-eins="1" aria-pressed="${!!v.eins}">Eine Seite</button><button type="button" data-eins="0" aria-pressed="${!v.eins}">Von – bis</button></div>
+      <div class="swraeder">${v.eins?feld("von","Seite"):feld("von","von Seite")+feld("bis","bis Seite")}</div>
+      <p class="swinfo" aria-live="polite"></p>
+      <div class="reihe2"><button type="button" class="spiel" data-los="1">Diese Seiten üben</button><button type="button" class="neben" data-zurueck="1">Zurück</button></div>`;
+    d.querySelectorAll(".swfeld").forEach(f=>{ const k=f.dataset.k, inp=f.querySelector("input");
+      const r=raeder[k]=rad(P,n=>{ v[k]=n; if(k==="von"&&v.eins) v.bis=n; inp.value=n; info(); });
+      f.querySelector(".radrahmen").append(r);
+      inp.addEventListener("focus",()=>inp.select());
+      inp.addEventListener("input",()=>{ const z=zahlen(inp.value); if(z.length!==1) return; v[k]=z[0]; if(k==="von"&&v.eins) v.bis=z[0]; r.zu(z[0],true); info(); });
+      // "199-200" oder "199 bis 200" in einem Feld: gleich als Bereich nehmen
+      inp.addEventListener("change",()=>{ const z=zahlen(inp.value); if(z.length>=2){ v.eins=z[0]===z[1]; v.von=z[0]; v.bis=z[1]; zeichne(); } else if(!z.length){ inp.value=v[k]; } });
+      inp.addEventListener("keydown",e=>{ if(e.key==="Enter") inp.blur(); }); });
+    info(); requestAnimationFrame(()=>{ for(const k in raeder) raeder[k].isConnected&&raeder[k].zu(v[k],false); }); };
+  d.addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b||b.closest(".rad")) return;
+    if(b.dataset.art&&b.dataset.art!==v.art){ v.art=b.dataset.art; v.von=v.bis=startSeite(v.art); zeichne(); }
+    else if(b.dataset.eins){ const eins=b.dataset.eins==="1"; if(eins!==!!v.eins){ v.eins=eins; if(!eins&&!(v.bis>v.von)) v.bis=SW[v.art].seiten.find(x=>x>v.von)||v.von; if(eins) v.bis=v.von; zeichne(); } }
+    else if(b.dataset.los){ const [a,c]=seitenBereich(v); S.seiten={...v,von:a,bis:c}; halte(); seitenUeben(v.art,a,c); }
+    else if(b.dataset.zurueck) vokMenue(); });
+  $("spiele").replaceChildren(d); zeichne();
+}
 function wortliste(){
   ruhe("Wortliste","Klick auf ein Wort, um es zu hören.");
   const d=document.createElement("div"); d.className="einstellung";
@@ -463,5 +536,5 @@ window.BUCH={ABSCHNITT,REIHE,idx,pos:buchPos,seite:buchSeite,erreicht,abschnitt,
   ausListenseite:n=>{ let t=null; for(const a of ABSCHNITT){ const s=(a.seite.match(/\d+/g)||[]).map(Number); if(s.length&&s[0]<=n) t=a; } return t; },
   // Seite im Schulbuch -> Abschnitt (aus dem Inhaltsverzeichnis, vokabelliste.js)
   ausSchulseite:n=>{ const t=(window.BUCHSEITEN||[]).find(([a,b])=>n>=a&&n<=b); return t&&idx(t[2])>=0?t[2]:null; }};
-window.vokPruef={leer,kasten,GRUPPEN,ZIEL,offen,geuebt,ziel,dran,auffrischen,auswahlText,tausch:x=>{const a=S; if(x) S=x; return a;},W,ALLE,ABSCHNITT,bewerte,bewerteSatz,vergleich,faellig,ablenker,halbe,L,S:()=>S,setTag:t=>heute=()=>t,U:()=>U,faellige,neue,neuProTag,art,fachUeben,imFach,heuteUeben,ende:()=>uebungFertig()}; // fuer Tests
+window.vokPruef={leer,kasten,GRUPPEN,ZIEL,offen,geuebt,ziel,dran,auffrischen,auswahlText,tausch:x=>{const a=S; if(x) S=x; return a;},W,ALLE,ABSCHNITT,bewerte,bewerteSatz,vergleich,faellig,ablenker,halbe,L,S:()=>S,setTag:t=>heute=()=>t,U:()=>U,faellige,neue,neuProTag,art,fachUeben,imFach,heuteUeben,ende:()=>uebungFertig(),seitenWoerter,SW,seitenWahl,seitenUeben}; // fuer Tests
 })();

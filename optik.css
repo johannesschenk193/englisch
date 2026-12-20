@@ -111,6 +111,25 @@ th{color:var(--leise)}td{border-color:#e6ecdf}
 .modi button[aria-pressed="true"]{background:#fff;color:var(--gruen);font-weight:700;box-shadow:var(--schatten)}
 .eltern input[type=number]{font:inherit;width:5.5em;padding:9px 11px;border:2px solid var(--linie);border-radius:10px;margin:0 6px}
 .wahl label.spaeter{color:var(--leise);opacity:.75}
+/* Vokabeln: bestimmte Seiten, getippt oder am Rad (20.12.2026) */
+.seitenwahl{gap:12px}
+.seitenwahl p{margin:0}
+.swraeder{display:flex;gap:12px}
+.swfeld{flex:1;min-width:0;display:grid;gap:8px}
+.swfeld label{display:grid;gap:4px;font-size:15px;color:var(--leise)}
+.swfeld input{font:inherit;font-size:28px;font-weight:700;text-align:center;padding:8px;border:2px solid var(--linie);border-radius:12px;width:100%;box-sizing:border-box;color:var(--tinte);font-variant-numeric:tabular-nums;background:#fff}
+.swfeld input:focus{outline:none;border-color:var(--kopf)}
+.radrahmen{position:relative;border-radius:12px;background:#f3f6ef;overflow:hidden}
+.radrahmen::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(#f3f6ef,rgba(243,246,239,0) 38%,rgba(243,246,239,0) 62%,#f3f6ef)}
+.radrahmen::after{content:"";position:absolute;left:6px;right:6px;top:88px;height:44px;box-sizing:border-box;border:2px solid var(--kopf);border-radius:9px;pointer-events:none;z-index:2}
+.rad{height:220px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;outline:none;-webkit-overflow-scrolling:touch}
+.rad::-webkit-scrollbar{display:none}
+.rad .radsp{height:88px}
+.rad button{display:block;width:100%;height:44px;padding:0;border:0;background:none;font:inherit;font-size:22px;line-height:44px;color:var(--leise);scroll-snap-align:center;cursor:pointer;font-variant-numeric:tabular-nums}
+.rad button.an{color:var(--gruen);font-weight:700;font-size:27px}
+.rad:focus-visible+*,.radrahmen:focus-within{box-shadow:0 0 0 3px var(--hell)}
+.swinfo{font-size:17px;min-height:2.8em}
+.seitenwahl .spiel:disabled{opacity:.45;cursor:default}
 /* Startfrage */
 .frage{display:grid;gap:10px;max-width:520px}
 .frage .haupt,.frage .neben{font-size:18px;padding:14px 18px;text-align:left;cursor:pointer}
